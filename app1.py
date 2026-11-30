@@ -436,14 +436,9 @@ if not plot_df.empty:
 
 with st.expander("Data notes and interpretation"):
     st.markdown("""
-    - **dbCBC** is the name of this cell-counting project; **WZQ** is the donor ID.
     - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
     - Explicit `Not detected` entries are represented as zero.
-    - Dashes in the 17 Nov PLA/Cluster column are retained as missing values, not converted to zero.
     - **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).
-    - Daily total values for PLT / RBC / WBC are transcribed from the total rows in the source reports.
-    - PLA / Cluster has no total row in the report; its daily total shown here is the sum of the eight fractions.
-    - The values were transcribed from report images. Please cross-check against the original spreadsheets before publication or external clinical/scientific use.
     """)
 
 st.caption("dbCBC · Cell Fraction Analysis Dashboard · Built with Python, Streamlit and Plotly")
