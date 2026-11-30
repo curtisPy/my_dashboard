@@ -357,10 +357,25 @@ st.divider()
 st.header("3. Automated insights")
 st.caption(
     "These bullets are computed automatically from the data above. Treat them as starting points "
-    "for interpretation, not clinical conclusions."
+    "for interpretation, not clinical conclusions. Sampling note: the interval between 11-17 and 11-24 "
+    "is 7 days while the others are 1–2 days. 11-17 serves as a baseline point and 11-24 to 11-30 as a "
+    "denser monitoring segment; fitting a single line across all 7 points would be flattened by the gap, "
+    "and if medication started during that gap, the window most likely to show an effect has no data."
 )
 
 insights = []
+
+# 0) Process control — RBC stability supports workflow reliability
+rbc_daily_cv = np.std(DAILY_TOTALS["RBC"], ddof=1) / np.mean(DAILY_TOTALS["RBC"]) * 100
+rbc1 = np.array([row[6] for row in DATA["RBC concentration"]], dtype=float)
+rbc2 = np.array([row[7] for row in DATA["RBC concentration"]], dtype=float)
+rbc_all = np.concatenate([rbc1, rbc2])
+insights.append(
+    f"**Process control (RBC stability)**: RBC daily-total CV is {rbc_daily_cv:.1f}%, and RBC concentration "
+    f"in RBC 1/2 stays within {rbc_all.min():.2f}–{rbc_all.max():.2f} ×10⁶/μL. Red cells are little affected "
+    "by short-term medication, so this stability supports that the collection, centrifugation and counting "
+    "workflow itself was reliable — the changes seen in PLT/WBC are therefore less likely to be workflow noise."
+)
 
 # 1) Layer distribution — one sentence per cell type
 for cell, plain in [("PLT", "Platelets"), ("RBC", "Red blood cells"), ("WBC", "White blood cells")]:
@@ -385,7 +400,31 @@ if pla_total > 0:
         f"({pla_share[order[0]]:.1f}%), followed by {LAYERS[order[1]]} ({pla_share[order[1]]:.1f}%)."
     )
 
-# 2) Day-to-day variability — concentration only (so layer-volume differences do not distort it)
+# 2) PLT distribution shift: Buffycoat 2 -> Buffycoat 3
+plt_frac = np.array(DATA["PLT fraction (%)"], dtype=float)
+bc2 = plt_frac[:, 3]
+bc3 = plt_frac[:, 4]
+insights.append(
+    f"**PLT distribution shift**: Buffycoat 2's share of platelets fell from {bc2[0]:.2f}% to {bc2[-1]:.2f}% "
+    f"(≈{bc2[-1] - bc2[0]:+.1f} pp), while Buffycoat 3 rose from {bc3[0]:.2f}% to {bc3[-1]:.2f}%. "
+    "This is the clearest distribution drift over the 7 days. It may reflect a change in platelet density or "
+    "in aggregation state that moves the platelets downward during centrifugation — a hypothesis to verify, "
+    "since the current data cannot distinguish the two causes."
+)
+
+# 3) PLT vs PLA decoupling in Buffycoat 2
+plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
+pla_bc2 = [row[3] for row in DATA["PLA / Cluster count"]]
+pla_bc2_txt = ", ".join("NA" if v is None else str(v) for v in pla_bc2)
+insights.append(
+    f"**PLT vs PLA decoupling in Buffycoat 2**: PLT concentration fell from {plt_bc2[0]:.0f} to "
+    f"{plt_bc2[-1]:.0f} ×10³/μL, but the PLA / cluster counts were {pla_bc2_txt} — no corresponding decline. "
+    "Put another way: fewer platelets, but not fewer aggregates. This tentatively suggests that the aggregation "
+    "tendency per platelet may be increasing, but with n = 7, small integer counts (3–6) and no replicate "
+    "measurement, this is hypothesis-generating only."
+)
+
+# 4) Day-to-day variability — concentration only (so layer-volume differences do not distort it)
 cv_rows = []
 for cell in ["PLT", "RBC", "WBC"]:
     m = np.array(DATA[f"{cell} concentration"], dtype=float)
@@ -407,8 +446,7 @@ insights.append(
     + ". Measured on concentration so that differences in layer volume do not distort the comparison."
 )
 
-# 3) PLT trend in Buffycoat 2 — per sampling session, with explicit rebound note
-plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
+# 5) PLT trend in Buffycoat 2 — per sampling session, with explicit rebound note
 slope = np.polyfit(np.arange(len(DATES)), plt_bc2, 1)[0]
 rebounds = [
     (DATES[i][5:], plt_bc2[i])
@@ -425,7 +463,7 @@ insights.append(
     "This kind of trend may reflect handling time or sample age and is worth checking."
 )
 
-# 4) Buffycoat 2 composition — tentative wording
+# 6) Buffycoat 2 composition — tentative wording
 rbc_bc2 = np.array([row[3] for row in DATA["RBC concentration"]], dtype=float)
 wbc_bc2 = np.array([row[3] for row in DATA["WBC concentration"]], dtype=float)
 insights.append(
