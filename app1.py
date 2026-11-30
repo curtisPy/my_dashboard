@@ -143,7 +143,7 @@ st.markdown("""
 st.title("🧫 dbCBC — Cell Fraction Analysis Dashboard")
 st.caption(
     "dbCBC project · Seven-day experimental overview · Eight centrifugation fractions · "
-    "Subject (donor) ID: WZQ"
+    "Donor ID: WZQ"
 )
 st.markdown(
     "This dashboard presents the complete **dbCBC** dataset first. Use the interactive controls below "
@@ -160,7 +160,7 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("PLT total · 30 Nov (×10³)", f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
 k2.metric("RBC total · 30 Nov (×10⁶)", f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
 k3.metric("WBC total · 30 Nov (×10³)", f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
-k4.metric("Experimental days", "7", "8 fractions per day")
+k4.metric("Experimental days", "7")
 
 st.divider()
 st.header("1. Complete data overview")
@@ -436,7 +436,7 @@ if not plot_df.empty:
 
 with st.expander("Data notes and interpretation"):
     st.markdown("""
-    - **dbCBC** is the name of this cell-counting project; **WZQ** is the subject (donor) ID.
+    - **dbCBC** is the name of this cell-counting project; **WZQ** is the donor ID.
     - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
     - Explicit `Not detected` entries are represented as zero.
     - Dashes in the 17 Nov PLA/Cluster column are retained as missing values, not converted to zero.
