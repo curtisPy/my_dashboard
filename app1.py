@@ -357,10 +357,7 @@ st.divider()
 st.header("3. Automated insights")
 st.caption(
     "These bullets are computed automatically from the data above. Treat them as starting points "
-    "for interpretation, not clinical conclusions. Sampling note: the interval between 11-17 and 11-24 "
-    "is 7 days while the others are 1–2 days. 11-17 serves as a baseline point and 11-24 to 11-30 as a "
-    "denser monitoring segment; fitting a single line across all 7 points would be flattened by the gap, "
-    "and if medication started during that gap, the window most likely to show an effect has no data."
+    "for interpretation, not clinical conclusions."
 )
 
 insights = []
@@ -372,9 +369,9 @@ rbc2 = np.array([row[7] for row in DATA["RBC concentration"]], dtype=float)
 rbc_all = np.concatenate([rbc1, rbc2])
 insights.append(
     f"**Process control (RBC stability)**: RBC daily-total CV is {rbc_daily_cv:.1f}%, and RBC concentration "
-    f"in RBC 1/2 stays within {rbc_all.min():.2f}–{rbc_all.max():.2f} ×10⁶/μL. Red cells are little affected "
-    "by short-term medication, so this stability supports that the collection, centrifugation and counting "
-    "workflow itself was reliable — the changes seen in PLT/WBC are therefore less likely to be workflow noise."
+    f"in RBC 1/2 stays within {rbc_all.min():.2f}–{rbc_all.max():.2f} ×10⁶/μL. "
+    "This stability supports that the collection, centrifugation and counting workflow itself was reliable — "
+    "the changes seen in PLT/WBC are therefore less likely to be workflow noise."
 )
 
 # 1) Layer distribution — one sentence per cell type
