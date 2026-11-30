@@ -237,7 +237,7 @@ st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 # -----------------------------
 st.subheader("Daily total cell counts")
 st.caption(
-    "PLT / RBC / WBC PLA totals are transcribed from the total rows of the source reports."
+    "PLT / RBC / WBC / PLA totals are transcribed from the total rows of the source reports."
 )
 # PLA / Cluster daily total = sum of the eight fractions, NaN-safe.
 # Convert each row to a float array first so None becomes np.nan,
