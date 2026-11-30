@@ -240,7 +240,12 @@ st.caption(
     "(the 17 Nov dashes are excluded, not counted as zero)."
 )
 # PLA / Cluster daily total = sum of the eight fractions, NaN-safe.
-pla_daily_total = [float(np.nansum(row)) for row in DATA["PLA / Cluster count"]]
+# Convert each row to a float array first so None becomes np.nan,
+# because np.nansum does NOT skip None on object arrays.
+pla_daily_total = [
+    float(np.nansum(np.array(row, dtype=float)))
+    for row in DATA["PLA / Cluster count"]
+]
 
 total_specs = [
     ("PLT", DAILY_TOTALS["PLT"], "#247BA0", "PLT daily total (×10³)"),
