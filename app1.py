@@ -405,16 +405,15 @@ insights.append(
     f"**PLT distribution shift**: Buffycoat 2's share of platelets fell from {bc2[0]:.2f}% to {bc2[-1]:.2f}% "
     f"(≈{bc2[-1] - bc2[0]:+.1f} pp), while Buffycoat 3 rose from {bc3[0]:.2f}% to {bc3[-1]:.2f}%. "
     "This is the clearest distribution drift over the 7 days. It may reflect a change in platelet density or "
-    "in aggregation state that moves the platelets downward during centrifugation — a hypothesis to verify, "
-    "since the current data cannot distinguish the two causes."
+    "in aggregation state that moves the platelets downward during centrifugation."
 )
 
-# 3) PLT vs PLA decoupling in Buffycoat 2
+# 3) PLT vs PLA in Buffycoat 2
 plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
 pla_bc2 = [row[3] for row in DATA["PLA / Cluster count"]]
 pla_bc2_txt = ", ".join("NA" if v is None else str(v) for v in pla_bc2)
 insights.append(
-    f"**PLT vs PLA decoupling in Buffycoat 2**: PLT concentration fell from {plt_bc2[0]:.0f} to "
+    f"**PLT vs PLA in Buffycoat 2**: PLT concentration fell from {plt_bc2[0]:.0f} to "
     f"{plt_bc2[-1]:.0f} ×10³/μL, but the PLA / cluster counts were {pla_bc2_txt} — no corresponding decline. "
     "Put another way: fewer platelets, but not fewer aggregates. This tentatively suggests that the aggregation "
     "tendency per platelet may be increasing, but with n = 7, small integer counts (3–6) and no replicate "
