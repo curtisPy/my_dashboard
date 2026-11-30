@@ -577,7 +577,7 @@ insights.append(t["i_trend"].format(
     first=plt_bc2[0], last=plt_bc2[-1], slope=slope, rebound=rebound_txt,
 ))
 
-# Buffycoat 2 里 RBC 和 WBC 的对比，语气放软，只说可能是红细胞带进来了
+# Buffycoat 2 里 RBC 和 WBC 的对比，不能明确说是污染或者实验参数不对，只说可能是红细胞带进来了
 rbc_bc2 = np.array([row[3] for row in DATA["RBC concentration"]], dtype=float)
 wbc_bc2 = np.array([row[3] for row in DATA["WBC concentration"]], dtype=float)
 insights.append(t["i_comp"].format(
