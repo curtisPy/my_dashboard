@@ -13,7 +13,14 @@ st.set_page_config(
 )
 
 # -----------------------------
-# 1. Data transcribed from the seven supplied report images
+# 语言切换 / Language switch
+# -----------------------------
+with st.sidebar:
+    lang_choice = st.radio("Language / 言語", ["English", "日本語"], index=0)
+lang = "en" if lang_choice == "English" else "ja"
+
+# -----------------------------
+# 原始数据，都是从 7 张报告图里一张张抄下来的
 # -----------------------------
 DATES = ["2026-11-17", "2026-11-24", "2026-11-25", "2026-11-27",
          "2026-11-28", "2026-11-29", "2026-11-30"]
@@ -81,7 +88,7 @@ DATA = {
         [0, 0, 0.95, 44.11, 34.51, 14.58, 4.90, 0.96],
         [0, 0, 0.17, 26.18, 43.98, 12.78, 15.92, 0.98],
     ],
-    # 11/17 dashes are kept as missing values (None); explicit "Not detected" is 0.
+    # 11/17 那几个横杠就是没测/没记录，留成 None 不放 0；报告里明确写 Not detected 的才是 0
     "PLA / Cluster count": [
         [0, 0, None, 5, None, None, 0, 0],
         [0, 0, 1, 3, 4, 0, 0, 0],
@@ -110,7 +117,147 @@ UNITS = {
 }
 
 # -----------------------------
-# 2. Build tidy data table
+# 英日双语的界面文字
+# -----------------------------
+T = {
+    "en": {
+        "title": "🧫 dbCBC — Cell Fraction Analysis Dashboard",
+        "subtitle": "Seven-day experimental overview · Eight centrifugation fractions · Donor ID: WZQ",
+        "intro": "This dashboard presents the complete **dbCBC** dataset first. Use the interactive controls below to compare selected cell parameters, fractions, and dates.",
+        "kpi_note": '<p class="small-note">KPI cards below show the most recent experiment day (<b>30 Nov</b>), matching the latest source report. Use the comparison section to explore other dates.</p>',
+        "kpi_plt": "PLT total · 30 Nov (×10³)",
+        "kpi_rbc": "RBC total · 30 Nov (×10⁶)",
+        "kpi_wbc": "WBC total · 30 Nov (×10³)",
+        "kpi_day": "Experiment day",
+        "kpi_day_val": "7 / 7",
+        "kpi_day_help": "These KPI cards show data from day 7 of 7 (30 Nov), the latest experiment day.",
+        "sec1": "1. Complete data overview",
+        "sec1_cap": "Each heatmap shows all seven dates × eight fractions. Hover over a cell to inspect its value.",
+        "heat_plt_conc": "PLT concentration (×10³/μL)",
+        "heat_plt_frac": "PLT fraction of total (%)",
+        "heat_rbc_conc": "RBC concentration (×10⁶/μL)",
+        "heat_rbc_frac": "RBC fraction of total (%)",
+        "heat_wbc_conc": "WBC concentration (×10³/μL)",
+        "heat_wbc_frac": "WBC fraction of total (%)",
+        "heat_pla": "PLA / Cluster count",
+        "daily": "Daily total cell counts",
+        "daily_cap": "PLT / RBC / WBC / PLA totals are transcribed from the total rows of the source reports.",
+        "tot_plt": "PLT daily total (×10³)",
+        "tot_rbc": "RBC daily total (×10⁶)",
+        "tot_wbc": "WBC daily total (×10³)",
+        "tot_pla": "PLA / Cluster daily total (count)",
+        "sec2": "2. Interactive comparison",
+        "sec2_cap": "All data are shown above by default. Change the controls below to focus on the comparison you want.",
+        "param": "Cell parameter",
+        "measure": "Measurement",
+        "dates": "Dates",
+        "layers": "Fractions / layers",
+        "m_conc": "Concentration",
+        "m_frac": "Fraction (%)",
+        "m_amt": "Layer amount",
+        "m_count": "Count",
+        "measure_help": "Concentration = cells per μL of that layer. Fraction (%) = share of the day's total cells found in that layer. Layer amount = absolute cells in that layer = concentration × layer volume.",
+        "measure_help_pla": "PLA / Cluster is reported as a raw count only, so no unit conversion is applied.",
+        "sel_info": "Select at least one date and one fraction to display the comparison.",
+        "sel_vals": "**Values in the current selection**",
+        "sec3": "3. Automated insights",
+        "sec3_cap": "These bullets are computed automatically from the data above. Treat them as starting points for interpretation, not clinical conclusions.",
+        "i_process": "**Process control (RBC stability)**: RBC daily-total CV is {cv:.1f}%, and RBC concentration in RBC 1/2 stays within {lo:.2f}–{hi:.2f} ×10⁶/μL. This stability supports that the collection, centrifugation and counting workflow itself was reliable — the changes seen in PLT/WBC are therefore less likely to be workflow noise.",
+        "i_dist": "**{plain}**: {layer0} carries the largest share ({pct0:.1f}% on average over the 7 days), followed by {layer1} ({pct1:.1f}%).",
+        "i_pla": "**PLA / clusters**: {layer0} accounts for the largest share of total counts ({pct0:.1f}%), followed by {layer1} ({pct1:.1f}%).",
+        "i_shift": "**PLT distribution shift**: Buffycoat 2's share of platelets fell from {bc2_0:.2f}% to {bc2_1:.2f}% (≈{delta:+.1f} pp), while Buffycoat 3 rose from {bc3_0:.2f}% to {bc3_1:.2f}%. This is the clearest distribution drift over the 7 days. It may reflect a change in platelet density or in aggregation state that moves the platelets downward during centrifugation.",
+        "i_pltpla": "**PLT vs PLA in Buffycoat 2**: PLT concentration fell from {plt0:.0f} to {plt1:.0f} ×10³/μL, but the PLA / cluster counts were {seq} — no corresponding decline. Put another way: fewer platelets, but not fewer aggregates. This tentatively suggests that the aggregation tendency per platelet may be increasing, but with n = 7, small integer counts (3–6) and no replicate measurement, this is hypothesis-generating only.",
+        "i_var": "**Day-to-day variability (CV of concentration, top 4)**: {items}. Measured on concentration so that differences in layer volume do not distort the comparison.",
+        "i_var_item": "{c} in {l} (CV {v:.1f}%, {lo:.2f}–{hi:.2f})",
+        "i_trend": "**PLT in Buffycoat 2** fell overall from {first:.0f} to {last:.0f} ×10³/μL (≈{slope:+.0f} per sampling session).{rebound} This kind of trend may reflect handling time or sample age and is worth checking.",
+        "i_rebound": " It is not monotonic — it rebounded to {vals}.",
+        "i_comp": "**Buffycoat 2 composition**: mean RBC {rbc:.2f} ×10⁶/μL vs WBC {wbc:.1f} ×10³/μL. The much higher RBC level suggests that red cells may be carried over into the buffycoat, so buffycoat purity could be affected by residual red-cell contamination.",
+        "plain_plt": "Platelets",
+        "plain_rbc": "Red blood cells",
+        "plain_wbc": "White blood cells",
+        "sec4": "4. Data table and export",
+        "exp_all": "Show all seven days × eight fractions",
+        "dl_all": "⬇ Download complete layer-level dataset (CSV)",
+        "dl_cur": "⬇ Download current comparison (CSV)",
+        "notes": "Data notes and interpretation",
+        "notes_body": """    - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
+    - Explicit `Not detected` entries are represented as zero.
+    - **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).
+    """,
+        "footer": "dbCBC · Cell Fraction Analysis Dashboard · Built with Python, Streamlit and Plotly",
+    },
+    "ja": {
+        "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
+        "subtitle": "7日間の実験概要 · 8つの遠心分画 · ドナー ID: WZQ",
+        "intro": "このダッシュボードでは、まず **dbCBC** のデータ全体を表示します。下の操作パネルで、細胞パラメータ・分画・日付を切り替えて比較できます。",
+        "kpi_note": '<p class="small-note">上の KPI カードは最新の実験日（<b>11/30</b>）の値で、最新の元レポートに対応しています。他の日付は比較セクションで確認できます。</p>',
+        "kpi_plt": "PLT 総量 · 11/30 (×10³)",
+        "kpi_rbc": "RBC 総量 · 11/30 (×10⁶)",
+        "kpi_wbc": "WBC 総量 · 11/30 (×10³)",
+        "kpi_day": "実験日",
+        "kpi_day_val": "7 / 7",
+        "kpi_day_help": "この KPI カードは 7 日中 7 日目（11/30）の最新実験日のデータを表示しています。",
+        "sec1": "1. データ全体の概要",
+        "sec1_cap": "各ヒートマップは 7 日 × 8 分画のすべてを表示します。セルにカーソルを合わせると値を確認できます。",
+        "heat_plt_conc": "PLT 濃度 (×10³/μL)",
+        "heat_plt_frac": "PLT 割合 (%)",
+        "heat_rbc_conc": "RBC 濃度 (×10⁶/μL)",
+        "heat_rbc_frac": "RBC 割合 (%)",
+        "heat_wbc_conc": "WBC 濃度 (×10³/μL)",
+        "heat_wbc_frac": "WBC 割合 (%)",
+        "heat_pla": "PLA / クラスター数",
+        "daily": "1日あたりの総細胞数",
+        "daily_cap": "PLT / RBC / WBC / PLA の総量は、元レポートの total 行から転記しています。",
+        "tot_plt": "PLT 1日総量 (×10³)",
+        "tot_rbc": "RBC 1日総量 (×10⁶)",
+        "tot_wbc": "WBC 1日総量 (×10³)",
+        "tot_pla": "PLA / クラスター 1日総量 (count)",
+        "sec2": "2. インタラクティブ比較",
+        "sec2_cap": "初期状態では全データを表示しています。下の操作パネルで、見たい比較に絞り込んでください。",
+        "param": "細胞パラメータ",
+        "measure": "測定項目",
+        "dates": "日付",
+        "layers": "分画 / 層",
+        "m_conc": "濃度",
+        "m_frac": "割合 (%)",
+        "m_amt": "層あたりの細胞数",
+        "m_count": "カウント",
+        "measure_help": "濃度 = その層の 1 μL あたりの細胞数。割合 (%) = その日の総細胞数のうち、その層に含まれる割合。層あたりの細胞数 = その層の絶対細胞数 = 濃度 × 層の体積。",
+        "measure_help_pla": "PLA / クラスターは生のカウントのみ報告されるため、単位換算は行いません。",
+        "sel_info": "比較を表示するには、少なくとも 1 つの日付と 1 つの分画を選択してください。",
+        "sel_vals": "**現在の選択範囲の値**",
+        "sec3": "3. 自動分析",
+        "sec3_cap": "以下の項目は上記データから自動計算されたものです。解釈の出発点として扱い、臨床的な結論とはしないでください。",
+        "i_process": "**工程管理（RBC の安定性）**：RBC の日間総量 CV は {cv:.1f}% で、RBC 1/2 層の RBC 濃度は {lo:.2f}–{hi:.2f} ×10⁶/μL の範囲に収まっています。この安定性は、採血・遠心・計数のワークフロー自体が信頼できることを示しており、PLT/WBC に見られる変化がワークフローのノイズである可能性は低いと考えられます。",
+        "i_dist": "**{plain}**：7日間の平均で {layer0} が最も多く（{pct0:.1f}%）、次いで {layer1}（{pct1:.1f}%）です。",
+        "i_pla": "**PLA / クラスター**：総カウントのうち {layer0} が最も多く（{pct0:.1f}%）、次いで {layer1}（{pct1:.1f}%）です。",
+        "i_shift": "**PLT の分布シフト**：Buffycoat 2 の血小板割合は {bc2_0:.2f}% から {bc2_1:.2f}% へ低下（約 {delta:+.1f} ポイント）し、一方 Buffycoat 3 は {bc3_0:.2f}% から {bc3_1:.2f}% へ上昇しました。7日間で最も明確な分布のドリフトです。血小板の密度変化、または凝集状態の変化によって、遠心時に血小板が下の層へ移動した可能性があります。",
+        "i_pltpla": "**Buffycoat 2 における PLT と PLA**：PLT 濃度は {plt0:.0f} から {plt1:.0f} ×10³/μL へ低下しましたが、PLA / クラスター数は {seq} で、対応する低下は見られません。つまり「血小板は減ったが、凝集は減っていない」ということです。これは血小板あたりの凝集傾向が高まっている可能性を漠然と示唆しますが、n = 7、小さな整数カウント（3–6）、反復測定なしという条件では、仮説生成にとどまります。",
+        "i_var": "**日間変動（濃度の CV、上位 4 件）**：{items}。層の体積差が比較を歪めないよう、濃度で計算しています。",
+        "i_var_item": "{c}（{l}）CV {v:.1f}%、{lo:.2f}–{hi:.2f}",
+        "i_trend": "**Buffycoat 2 の PLT** は全体として {first:.0f} から {last:.0f} ×10³/μL へ低下しました（1回の採血あたり約 {slope:+.0f}）。{rebound} このような傾向は、処理時間やサンプルの古さを反映している可能性があり、確認する価値があります。",
+        "i_rebound": " 単調ではなく、{vals} で一旦戻っています。",
+        "i_comp": "**Buffycoat 2 の組成**：RBC 平均 {rbc:.2f} ×10⁶/μL に対し WBC {wbc:.1f} ×10³/μL。RBC がはるかに高いことから、赤血球が Buffycoat に持ち込まれている可能性があり、Buffycoat の純度は残存する赤血球の混入によって影響を受けている可能性があります。",
+        "plain_plt": "血小板",
+        "plain_rbc": "赤血球",
+        "plain_wbc": "白血球",
+        "sec4": "4. データ表とエクスポート",
+        "exp_all": "7 日 × 8 分画のすべてを表示",
+        "dl_all": "⬇ 層ごとのデータセット全体をダウンロード (CSV)",
+        "dl_cur": "⬇ 現在の比較をダウンロード (CSV)",
+        "notes": "データの注意点と解釈",
+        "notes_body": """    - 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。
+    - 明示的な `Not detected` は 0 として扱っています。
+    - **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。
+    """,
+        "footer": "dbCBC · 細胞分画解析ダッシュボード · Python・Streamlit・Plotly で構築",
+    },
+}
+
+t = T[lang]
+
+# -----------------------------
+# 把这些数据整理成一张大表，一行就是某个日期某一层
 # -----------------------------
 records = []
 for di, date in enumerate(DATES):
@@ -130,7 +277,7 @@ for di, date in enumerate(DATES):
 df = pd.DataFrame(records)
 
 # -----------------------------
-# 3. Styling and reusable charts
+# 页面样式和画图
 # -----------------------------
 st.markdown("""
 <style>
@@ -140,42 +287,30 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🧫 dbCBC — Cell Fraction Analysis Dashboard")
-st.caption(
-    "Seven-day experimental overview · Eight centrifugation fractions · Donor ID: WZQ"
-)
-st.markdown(
-    "This dashboard presents the complete **dbCBC** dataset first. Use the interactive controls below "
-    "to compare selected cell parameters, fractions, and dates."
-)
+st.title(t["title"])
+st.caption(t["subtitle"])
+st.markdown(t["intro"])
 
-# KPI cards use the latest date, matching the latest report.
-st.markdown(
-    '<p class="small-note">KPI cards below show the most recent experiment day (<b>30 Nov</b>), '
-    'matching the latest source report. Use the comparison section to explore other dates.</p>',
-    unsafe_allow_html=True,
-)
+# 最上面四个卡片用的是最后一天（30 Nov）的数，跟最新一次报告对上
+st.markdown(t["kpi_note"], unsafe_allow_html=True)
 k1, k2, k3, k4 = st.columns(4)
-k1.metric("PLT total · 30 Nov (×10³)", f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
-k2.metric("RBC total · 30 Nov (×10⁶)", f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
-k3.metric("WBC total · 30 Nov (×10³)", f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
-k4.metric(
-    "Experiment day", "7 / 7",
-    help="These KPI cards show data from day 7 of 7 (30 Nov), the latest experiment day."
-)
+k1.metric(t["kpi_plt"], f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
+k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
+k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
+k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
 
 st.divider()
-st.header("1. Complete data overview")
-st.caption("Each heatmap shows all seven dates × eight fractions. Hover over a cell to inspect its value.")
+st.header(t["sec1"])
+st.caption(t["sec1_cap"])
 
 heatmap_specs = [
-    ("PLT concentration", "PLT concentration (×10³/μL)", "Blues"),
-    ("PLT fraction (%)", "PLT fraction of total (%)", "Blues"),
-    ("RBC concentration", "RBC concentration (×10⁶/μL)", "Reds"),
-    ("RBC fraction (%)", "RBC fraction of total (%)", "Reds"),
-    ("WBC concentration", "WBC concentration (×10³/μL)", "Greens"),
-    ("WBC fraction (%)", "WBC fraction of total (%)", "Greens"),
-    ("PLA / Cluster count", "PLA / Cluster count", "Purples"),
+    ("PLT concentration", t["heat_plt_conc"], "Blues"),
+    ("PLT fraction (%)", t["heat_plt_frac"], "Blues"),
+    ("RBC concentration", t["heat_rbc_conc"], "Reds"),
+    ("RBC fraction (%)", t["heat_rbc_frac"], "Reds"),
+    ("WBC concentration", t["heat_wbc_conc"], "Greens"),
+    ("WBC fraction (%)", t["heat_wbc_frac"], "Greens"),
+    ("PLA / Cluster count", t["heat_pla"], "Purples"),
 ]
 
 for start in [0, 2, 4]:
@@ -202,7 +337,7 @@ for start in [0, 2, 4]:
                 yaxis=dict(title="Date", autorange="reversed"),
                 font=dict(size=11),
             )
-            # Add numeric labels; missing values remain blank.
+            # 往每个格子里填数字，缺的就空着不填
             for yi, row in enumerate(matrix):
                 for xi, val in enumerate(row):
                     if np.isfinite(val):
@@ -213,7 +348,7 @@ for start in [0, 2, 4]:
                         )
             st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-# Last heatmap full width
+# 最后这张热图单独占满一行
 metric, title, colorscale = heatmap_specs[-1]
 matrix = np.array(DATA[metric], dtype=float)
 fig = go.Figure(data=go.Heatmap(
@@ -233,25 +368,22 @@ for yi, row in enumerate(matrix):
 st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 # -----------------------------
-# Daily total cell counts (now with PLA / Cluster)
+# 每天的总量，PLA 也一起放进来
 # -----------------------------
-st.subheader("Daily total cell counts")
-st.caption(
-    "PLT / RBC / WBC / PLA totals are transcribed from the total rows of the source reports."
-)
-# PLA / Cluster daily total = sum of the eight fractions, NaN-safe.
-# Convert each row to a float array first so None becomes np.nan,
-# because np.nansum does NOT skip None on object arrays.
+st.subheader(t["daily"])
+st.caption(t["daily_cap"])
+# PLA 报告里没有 total 行，就自己把 8 层加起来。先把每行转成 float，None 才会变成 nan，
+# 不然 nansum 碰到 None 会直接报错
 pla_daily_total = [
     float(np.nansum(np.array(row, dtype=float)))
     for row in DATA["PLA / Cluster count"]
 ]
 
 total_specs = [
-    ("PLT", DAILY_TOTALS["PLT"], "#247BA0", "PLT daily total (×10³)"),
-    ("RBC", DAILY_TOTALS["RBC"], "#C76D54", "RBC daily total (×10⁶)"),
-    ("WBC", DAILY_TOTALS["WBC"], "#329B78", "WBC daily total (×10³)"),
-    ("PLA / Cluster", pla_daily_total, "#7B5EA7", "PLA / Cluster daily total (count)"),
+    ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
+    ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
+    ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
+    ("PLA / Cluster", pla_daily_total, "#7B5EA7", t["tot_pla"]),
 ]
 total_cols = st.columns(4)
 for col, (cell, vals, color, title) in zip(total_cols, total_specs):
@@ -264,13 +396,13 @@ for col, (cell, vals, color, title) in zip(total_cols, total_specs):
     col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 st.divider()
-st.header("2. Interactive comparison")
-st.caption("All data are shown above by default. Change the controls below to focus on the comparison you want.")
+st.header(t["sec2"])
+st.caption(t["sec2_cap"])
 
 c1, c2, c3 = st.columns([1.15, 1.2, 1.5])
 with c1:
     parameter = st.selectbox(
-        "Cell parameter",
+        t["param"],
         ["PLT", "RBC", "WBC", "PLA / Cluster"],
         index=0
     )
@@ -278,25 +410,26 @@ with c2:
     if parameter == "PLA / Cluster":
         measure = "Count"
         st.selectbox(
-            "Measurement", ["Count"], disabled=True,
-            help="PLA / Cluster is reported as a raw count only, so no unit conversion is applied."
+            t["measure"], [t["m_count"]], disabled=True,
+            help=t["measure_help_pla"]
         )
     else:
-        measure = st.selectbox(
-            "Measurement",
-            ["Concentration", "Fraction (%)", "Layer amount"],
+        measure_label = st.selectbox(
+            t["measure"],
+            [t["m_conc"], t["m_frac"], t["m_amt"]],
             index=0,
             key=f"measure_{parameter}",
-            help=(
-                "Concentration = cells per μL of that layer. "
-                "Fraction (%) = share of the day's total cells found in that layer. "
-                "Layer amount = absolute cells in that layer = concentration × layer volume."
-            )
+            help=t["measure_help"]
         )
+        measure = {
+            t["m_conc"]: "Concentration",
+            t["m_frac"]: "Fraction (%)",
+            t["m_amt"]: "Layer amount",
+        }[measure_label]
 with c3:
-    selected_dates = st.multiselect("Dates", DATES, default=DATES, format_func=lambda x: x[5:])
+    selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
-layer_options = st.multiselect("Fractions / layers", LAYERS, default=LAYERS)
+layer_options = st.multiselect(t["layers"], LAYERS, default=LAYERS)
 
 if parameter == "PLA / Cluster":
     selected_metric = "PLA / Cluster count"
@@ -328,12 +461,13 @@ for date in selected_dates:
 plot_df = pd.DataFrame(plot_rows)
 
 if plot_df.empty:
-    st.info("Select at least one date and one fraction to display the comparison.")
+    st.info(t["sel_info"])
 else:
+    chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
     fig = px.line(
         plot_df, x="Date", y="Value", color="Layer", markers=True,
         category_orders={"Date": [d[5:] for d in DATES]},
-        title=f"{parameter} · {measure if parameter != 'PLA / Cluster' else 'Count'}"
+        title=chart_title
     )
     fig.update_layout(
         height=540,
@@ -346,81 +480,68 @@ else:
     fig.update_traces(line=dict(width=2.5), marker=dict(size=9))
     st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-    st.markdown("**Values in the current selection**")
+    st.markdown(t["sel_vals"])
     pivot = plot_df.pivot(index="Date", columns="Layer", values="Value").reindex([d[5:] for d in selected_dates])
     st.dataframe(pivot, use_container_width=True)
 
 # -----------------------------
-# 3. Automated insights
+# 自动分析，下面这些结论都是代码现算的，不是写死的
 # -----------------------------
 st.divider()
-st.header("3. Automated insights")
-st.caption(
-    "These bullets are computed automatically from the data above. Treat them as starting points "
-    "for interpretation, not clinical conclusions."
-)
+st.header(t["sec3"])
+st.caption(t["sec3_cap"])
 
 insights = []
 
-# 0) Process control — RBC stability supports workflow reliability
+# 先用 RBC 当质控：RBC 这么稳，说明采血、离心、计数这一整套流程本身是靠谱的
 rbc_daily_cv = np.std(DAILY_TOTALS["RBC"], ddof=1) / np.mean(DAILY_TOTALS["RBC"]) * 100
 rbc1 = np.array([row[6] for row in DATA["RBC concentration"]], dtype=float)
 rbc2 = np.array([row[7] for row in DATA["RBC concentration"]], dtype=float)
 rbc_all = np.concatenate([rbc1, rbc2])
-insights.append(
-    f"**Process control (RBC stability)**: RBC daily-total CV is {rbc_daily_cv:.1f}%, and RBC concentration "
-    f"in RBC 1/2 stays within {rbc_all.min():.2f}–{rbc_all.max():.2f} ×10⁶/μL. "
-    "This stability supports that the collection, centrifugation and counting workflow itself was reliable — "
-    "the changes seen in PLT/WBC are therefore less likely to be workflow noise."
-)
+insights.append(t["i_process"].format(cv=rbc_daily_cv, lo=rbc_all.min(), hi=rbc_all.max()))
 
-# 1) Layer distribution — one sentence per cell type
-for cell, plain in [("PLT", "Platelets"), ("RBC", "Red blood cells"), ("WBC", "White blood cells")]:
+# 每种细胞主要待在哪层，各写一句话
+plain_names = [("PLT", t["plain_plt"]), ("RBC", t["plain_rbc"]), ("WBC", t["plain_wbc"])]
+for cell, plain in plain_names:
     m = np.array(DATA[f"{cell} fraction (%)"], dtype=float)
     mean_by_layer = np.nanmean(m, axis=0)
     order = np.argsort(mean_by_layer)[::-1]
-    insights.append(
-        f"**{plain}**: {LAYERS[order[0]]} carries the largest share "
-        f"({mean_by_layer[order[0]]:.1f}% on average over the 7 days), followed by "
-        f"{LAYERS[order[1]]} ({mean_by_layer[order[1]]:.1f}%)."
-    )
+    insights.append(t["i_dist"].format(
+        plain=plain,
+        layer0=LAYERS[order[0]], pct0=mean_by_layer[order[0]],
+        layer1=LAYERS[order[1]], pct1=mean_by_layer[order[1]],
+    ))
 
-# PLA share (count-based, missing values skipped, not counted as zero)
+# PLA 按计数算占比，缺的跳过不算 0
 pla = np.array(DATA["PLA / Cluster count"], dtype=float)
 pla_by_layer = np.nansum(pla, axis=0)
 pla_total = pla_by_layer.sum()
 if pla_total > 0:
     pla_share = pla_by_layer / pla_total * 100
     order = np.argsort(pla_share)[::-1]
-    insights.append(
-        f"**PLA / clusters**: {LAYERS[order[0]]} accounts for the largest share of total counts "
-        f"({pla_share[order[0]]:.1f}%), followed by {LAYERS[order[1]]} ({pla_share[order[1]]:.1f}%)."
-    )
+    insights.append(t["i_pla"].format(
+        layer0=LAYERS[order[0]], pct0=pla_share[order[0]],
+        layer1=LAYERS[order[1]], pct1=pla_share[order[1]],
+    ))
 
-# 2) PLT distribution shift: Buffycoat 2 -> Buffycoat 3
+# 血小板的占比在往下一层挪：Buffycoat 2 变少，Buffycoat 3 变多
 plt_frac = np.array(DATA["PLT fraction (%)"], dtype=float)
 bc2 = plt_frac[:, 3]
 bc3 = plt_frac[:, 4]
-insights.append(
-    f"**PLT distribution shift**: Buffycoat 2's share of platelets fell from {bc2[0]:.2f}% to {bc2[-1]:.2f}% "
-    f"(≈{bc2[-1] - bc2[0]:+.1f} pp), while Buffycoat 3 rose from {bc3[0]:.2f}% to {bc3[-1]:.2f}%. "
-    "This is the clearest distribution drift over the 7 days. It may reflect a change in platelet density or "
-    "in aggregation state that moves the platelets downward during centrifugation."
-)
+insights.append(t["i_shift"].format(
+    bc2_0=bc2[0], bc2_1=bc2[-1], delta=bc2[-1] - bc2[0],
+    bc3_0=bc3[0], bc3_1=bc3[-1],
+))
 
-# 3) PLT vs PLA in Buffycoat 2
+# 看看 Buffycoat 2 里血小板浓度掉了，但聚集计数是不是也跟着掉
 plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
 pla_bc2 = [row[3] for row in DATA["PLA / Cluster count"]]
 pla_bc2_txt = ", ".join("NA" if v is None else str(v) for v in pla_bc2)
-insights.append(
-    f"**PLT vs PLA in Buffycoat 2**: PLT concentration fell from {plt_bc2[0]:.0f} to "
-    f"{plt_bc2[-1]:.0f} ×10³/μL, but the PLA / cluster counts were {pla_bc2_txt} — no corresponding decline. "
-    "Put another way: fewer platelets, but not fewer aggregates. This tentatively suggests that the aggregation "
-    "tendency per platelet may be increasing, but with n = 7, small integer counts (3–6) and no replicate "
-    "measurement, this is hypothesis-generating only."
-)
+insights.append(t["i_pltpla"].format(
+    plt0=plt_bc2[0], plt1=plt_bc2[-1], seq=pla_bc2_txt,
+))
 
-# 4) Day-to-day variability — concentration only (so layer-volume differences do not distort it)
+# 日间波动，只拿浓度算，不拿总量——因为各层体积不一样，用总量会被体积带偏
 cv_rows = []
 for cell in ["PLT", "RBC", "WBC"]:
     m = np.array(DATA[f"{cell} concentration"], dtype=float)
@@ -433,16 +554,13 @@ for cell in ["PLT", "RBC", "WBC"]:
         cv_rows.append((cell, layer, cv, np.nanmin(col), np.nanmax(col)))
 cv_rows.sort(key=lambda r: r[2], reverse=True)
 top = cv_rows[:4]
-insights.append(
-    "**Day-to-day variability (CV of concentration, top 4)**: "
-    + "; ".join(
-        f"{c} in {l} (CV {v:.1f}%, {lo:.2f}–{hi:.2f})"
-        for c, l, v, lo, hi in top
-    )
-    + ". Measured on concentration so that differences in layer volume do not distort the comparison."
+var_items = "; ".join(
+    t["i_var_item"].format(c=c, l=l, v=v, lo=lo, hi=hi)
+    for c, l, v, lo, hi in top
 )
+insights.append(t["i_var"].format(items=var_items))
 
-# 5) PLT trend in Buffycoat 2 — per sampling session, with explicit rebound note
+# Buffycoat 2 里血小板的变化趋势，按采样次数算，中间回升的地方也点出来
 slope = np.polyfit(np.arange(len(DATES)), plt_bc2, 1)[0]
 rebounds = [
     (DATES[i][5:], plt_bc2[i])
@@ -450,37 +568,33 @@ rebounds = [
 ]
 rebound_txt = ""
 if rebounds:
-    rebound_txt = " It is not monotonic — it rebounded to " + ", ".join(
-        f"{v:.0f} on {d}" for d, v in rebounds
-    ) + "."
-insights.append(
-    f"**PLT in Buffycoat 2** fell overall from {plt_bc2[0]:.0f} to {plt_bc2[-1]:.0f} ×10³/μL "
-    f"(≈{slope:+.0f} per sampling session).{rebound_txt} "
-    "This kind of trend may reflect handling time or sample age and is worth checking."
-)
+    rebound_txt = t["i_rebound"].format(
+        vals=", ".join(f"{v:.0f} on {d}" for d, v in rebounds)
+    )
+insights.append(t["i_trend"].format(
+    first=plt_bc2[0], last=plt_bc2[-1], slope=slope, rebound=rebound_txt,
+))
 
-# 6) Buffycoat 2 composition — tentative wording
+# Buffycoat 2 里 RBC 和 WBC 的对比，语气放软，只说可能是红细胞带进来了
 rbc_bc2 = np.array([row[3] for row in DATA["RBC concentration"]], dtype=float)
 wbc_bc2 = np.array([row[3] for row in DATA["WBC concentration"]], dtype=float)
-insights.append(
-    f"**Buffycoat 2 composition**: mean RBC {rbc_bc2.mean():.2f} ×10⁶/μL vs WBC {wbc_bc2.mean():.1f} ×10³/μL. "
-    "The much higher RBC level suggests that red cells may be carried over into the buffycoat, "
-    "so buffycoat purity could be affected by residual red-cell contamination."
-)
+insights.append(t["i_comp"].format(
+    rbc=rbc_bc2.mean(), wbc=wbc_bc2.mean(),
+))
 
 st.markdown("\n".join(f"- {s}" for s in insights))
 
 # -----------------------------
-# 4. Data table and export
+# 数据表和下载
 # -----------------------------
 st.divider()
-st.header("4. Data table and export")
-with st.expander("Show all seven days × eight fractions", expanded=False):
+st.header(t["sec4"])
+with st.expander(t["exp_all"], expanded=False):
     st.dataframe(df, use_container_width=True, hide_index=True)
 
 csv_all = df.to_csv(index=False).encode("utf-8-sig")
 st.download_button(
-    "⬇ Download complete layer-level dataset (CSV)",
+    t["dl_all"],
     data=csv_all,
     file_name="dbCBC_seven_day_cell_fraction_data.csv",
     mime="text/csv"
@@ -489,17 +603,13 @@ st.download_button(
 if not plot_df.empty:
     csv_filtered = plot_df.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
-        "⬇ Download current comparison (CSV)",
+        t["dl_cur"],
         data=csv_filtered,
         file_name="dbCBC_selected_comparison.csv",
         mime="text/csv"
     )
 
-with st.expander("Data notes and interpretation"):
-    st.markdown("""
-    - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
-    - Explicit `Not detected` entries are represented as zero.
-    - **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).
-    """)
+with st.expander(t["notes"]):
+    st.markdown(t["notes_body"])
 
-st.caption("dbCBC · Cell Fraction Analysis Dashboard · Built with Python, Streamlit and Plotly")
+st.caption(t["footer"])
