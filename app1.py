@@ -142,8 +142,7 @@ st.markdown("""
 
 st.title("🧫 dbCBC — Cell Fraction Analysis Dashboard")
 st.caption(
-    "dbCBC project · Seven-day experimental overview · Eight centrifugation fractions · "
-    "Donor ID: WZQ"
+    "Seven-day experimental overview · Eight centrifugation fractions · Donor ID: WZQ"
 )
 st.markdown(
     "This dashboard presents the complete **dbCBC** dataset first. Use the interactive controls below "
@@ -235,9 +234,7 @@ st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 # -----------------------------
 st.subheader("Daily total cell counts")
 st.caption(
-    "PLT / RBC / WBC totals are transcribed from the total rows of the source reports. "
-    "PLA / Cluster has no total row in the report, so its daily value here is the sum of the eight fractions "
-    "(the 17 Nov dashes are excluded, not counted as zero)."
+    "PLT / RBC / WBC PLA totals are transcribed from the total rows of the source reports."
 )
 # PLA / Cluster daily total = sum of the eight fractions, NaN-safe.
 # Convert each row to a float array first so None becomes np.nan,
