@@ -362,7 +362,7 @@ st.caption(
 
 insights = []
 
-# Layer distribution for PLT / RBC / WBC
+# 1) Layer distribution — one sentence per cell type
 for cell, plain in [("PLT", "Platelets"), ("RBC", "Red blood cells"), ("WBC", "White blood cells")]:
     m = np.array(DATA[f"{cell} fraction (%)"], dtype=float)
     mean_by_layer = np.nanmean(m, axis=0)
@@ -373,38 +373,65 @@ for cell, plain in [("PLT", "Platelets"), ("RBC", "Red blood cells"), ("WBC", "W
         f"{LAYERS[order[1]]} ({mean_by_layer[order[1]]:.1f}%)."
     )
 
-# Day-to-day stability of daily totals
-cvs = {k: np.std(v, ddof=1) / np.mean(v) * 100 for k, v in DAILY_TOTALS.items()}
+# PLA share (count-based, missing values skipped, not counted as zero)
+pla = np.array(DATA["PLA / Cluster count"], dtype=float)
+pla_by_layer = np.nansum(pla, axis=0)
+pla_total = pla_by_layer.sum()
+if pla_total > 0:
+    pla_share = pla_by_layer / pla_total * 100
+    order = np.argsort(pla_share)[::-1]
+    insights.append(
+        f"**PLA / clusters**: {LAYERS[order[0]]} accounts for the largest share of total counts "
+        f"({pla_share[order[0]]:.1f}%), followed by {LAYERS[order[1]]} ({pla_share[order[1]]:.1f}%)."
+    )
+
+# 2) Day-to-day variability — concentration only (so layer-volume differences do not distort it)
+cv_rows = []
+for cell in ["PLT", "RBC", "WBC"]:
+    m = np.array(DATA[f"{cell} concentration"], dtype=float)
+    for li, layer in enumerate(LAYERS):
+        col = m[:, li]
+        mean = np.nanmean(col)
+        if mean == 0 or not np.isfinite(mean):
+            continue
+        cv = np.nanstd(col, ddof=1) / mean * 100
+        cv_rows.append((cell, layer, cv, np.nanmin(col), np.nanmax(col)))
+cv_rows.sort(key=lambda r: r[2], reverse=True)
+top = cv_rows[:4]
 insights.append(
-    "**Day-to-day stability of daily totals (CV)**: "
-    + ", ".join(f"{k} {v:.1f}%" for k, v in cvs.items())
-    + ". A lower CV means the collection/processing workflow was more reproducible for that cell type."
+    "**Day-to-day variability (CV of concentration, top 4)**: "
+    + "; ".join(
+        f"{c} in {l} (CV {v:.1f}%, {lo:.2f}–{hi:.2f})"
+        for c, l, v, lo, hi in top
+    )
+    + ". Measured on concentration so that differences in layer volume do not distort the comparison."
 )
 
-# Trend in PLT Buffycoat 2
-x = np.arange(len(DATES))
+# 3) PLT trend in Buffycoat 2 — per sampling session, with explicit rebound note
 plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
-slope = np.polyfit(x, plt_bc2, 1)[0]
+slope = np.polyfit(np.arange(len(DATES)), plt_bc2, 1)[0]
+rebounds = [
+    (DATES[i][5:], plt_bc2[i])
+    for i in range(1, len(plt_bc2)) if plt_bc2[i] > plt_bc2[i - 1]
+]
+rebound_txt = ""
+if rebounds:
+    rebound_txt = " It is not monotonic — it rebounded to " + ", ".join(
+        f"{v:.0f} on {d}" for d, v in rebounds
+    ) + "."
 insights.append(
-    f"**PLT in Buffycoat 2** moved from {plt_bc2[0]:.0f} to {plt_bc2[-1]:.0f} ×10³/μL "
-    f"(≈{slope:+.0f} ×10³/μL per day). A steady drift like this is worth checking against handling time or sample age."
+    f"**PLT in Buffycoat 2** fell overall from {plt_bc2[0]:.0f} to {plt_bc2[-1]:.0f} ×10³/μL "
+    f"(≈{slope:+.0f} per sampling session).{rebound_txt} "
+    "This kind of trend may reflect handling time or sample age and is worth checking."
 )
 
-# Buffycoat 2 composition / RBC carry-over
+# 4) Buffycoat 2 composition — tentative wording
 rbc_bc2 = np.array([row[3] for row in DATA["RBC concentration"]], dtype=float)
 wbc_bc2 = np.array([row[3] for row in DATA["WBC concentration"]], dtype=float)
 insights.append(
     f"**Buffycoat 2 composition**: mean RBC {rbc_bc2.mean():.2f} ×10⁶/μL vs WBC {wbc_bc2.mean():.1f} ×10³/μL. "
-    "RBC carry-over into the buffycoat is low but non-zero, so buffycoat purity is limited by red-cell contamination."
-)
-
-# PLA / Cluster localisation
-pla = np.array(DATA["PLA / Cluster count"], dtype=float)
-pla_by_layer = np.nansum(pla, axis=0)
-top = int(np.argmax(pla_by_layer))
-insights.append(
-    f"**PLA / clusters**: {int(pla_by_layer[top])} of {int(np.nansum(pla))} total counts sit in {LAYERS[top]}, "
-    "i.e. platelet aggregates concentrate in the same fraction as the platelets themselves."
+    "The much higher RBC level suggests that red cells may be carried over into the buffycoat, "
+    "so buffycoat purity could be affected by residual red-cell contamination."
 )
 
 st.markdown("\n".join(f"- {s}" for s in insights))
