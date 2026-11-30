@@ -159,7 +159,10 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("PLT total · 30 Nov (×10³)", f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
 k2.metric("RBC total · 30 Nov (×10⁶)", f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
 k3.metric("WBC total · 30 Nov (×10³)", f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
-k4.metric("Experimental days", "7")
+k4.metric(
+    "Experiment day", "7 / 7",
+    help="These KPI cards show data from day 7 of 7 (30 Nov), the latest experiment day."
+)
 
 st.divider()
 st.header("1. Complete data overview")
