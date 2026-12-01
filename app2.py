@@ -288,6 +288,10 @@ st.markdown("""
 .block-container {padding-top: 1.7rem; padding-bottom: 2.5rem; max-width: 1600px;}
 [data-testid="stMetric"] {background: #f5f8fa; padding: 12px 14px; border-radius: 10px;}
 .small-note {color: #667085; font-size: 0.88rem;}
+
+/* 隐藏 Streamlit 右上角的 GitHub / 部署入口 */
+[data-testid="stAppDeployButton"] {display: none !important;}
+header a[href*="github.com"] {display: none !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -391,11 +395,13 @@ total_specs = [
 ]
 total_cols = st.columns(4)
 for col, (cell, vals, color, title) in zip(total_cols, total_specs):
-    fig = px.line(
+    fig = px.bar(
         pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
-        x="Date", y="Total", markers=True, title=title
+        x="Date", y="Total", title=title,
+        color_discrete_sequence=[color],
+        text_auto=".3s"
     )
-    fig.update_traces(line=dict(color=color, width=3), marker=dict(size=8))
+    fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
     fig.update_layout(height=280, margin=dict(l=15, r=15, t=55, b=25))
     col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
@@ -468,8 +474,9 @@ if plot_df.empty:
     st.info(t["sel_info"])
 else:
     chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
-    fig = px.line(
-        plot_df, x="Date", y="Value", color="Layer", markers=True,
+    fig = px.bar(
+        plot_df, x="Date", y="Value", color="Layer",
+        barmode="group",
         category_orders={"Date": [d[5:] for d in DATES]},
         title=chart_title
     )
@@ -479,9 +486,10 @@ else:
         yaxis_title=y_unit,
         hovermode="x unified",
         legend_title="Fraction",
+        bargap=0.18,
         margin=dict(l=20, r=20, t=65, b=30),
     )
-    fig.update_traces(line=dict(width=2.5), marker=dict(size=9))
+    fig.update_traces(marker_line_width=0)
     st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
     st.markdown(t["sel_vals"])
@@ -570,12 +578,12 @@ for di, date in enumerate(DATES):
             value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
         group_rows.append({"Date": date[5:], "Group": group_name, "Value": value})
 group_df = pd.DataFrame(group_rows)
-fig_group = px.line(
-    group_df, x="Date", y="Value", color="Group", markers=True,
+fig_group = px.bar(
+    group_df, x="Date", y="Value", color="Group", barmode="group",
     category_orders={"Date": [d[5:] for d in DATES]},
     title=f"{group_parameter} · {group_measure}"
 )
-fig_group.update_layout(height=430, yaxis_title=group_unit, hovermode="x unified")
+fig_group.update_layout(height=430, yaxis_title=group_unit, hovermode="x unified", bargap=0.18)
 st.plotly_chart(fig_group, use_container_width=True, config={"displaylogo": False})
 st.dataframe(group_df.pivot(index="Date", columns="Group", values="Value"), use_container_width=True)
 
@@ -759,24 +767,32 @@ if not plot_df.empty:
     )
 
 # Excel 工作簿：原始分层数据、统计摘要、分布比例、PLA 计数、分组结果
-excel_buffer = io.BytesIO()
-with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-    df.to_excel(writer, sheet_name="Layer-level data", index=False)
-    summary_df.to_excel(writer, sheet_name="Statistics", index=False)
-    proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
-    enrichment_df.to_excel(writer, sheet_name="Highest mean share", index=False)
-    pla_summary_df.to_excel(writer, sheet_name="PLA cluster count", index=False)
-    group_df.to_excel(writer, sheet_name="Grouped comparison", index=False)
-    pd.DataFrame({"Date": DATES, **DAILY_TOTALS, "PLA / Cluster": pla_daily_total}).to_excel(
-        writer, sheet_name="Daily totals", index=False
+# 如果部署环境暂时没有 openpyxl，不让整个网页崩溃；安装依赖并重新部署后即可启用 Excel 下载。
+try:
+    excel_buffer = io.BytesIO()
+    with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+        df.to_excel(writer, sheet_name="Layer-level data", index=False)
+        summary_df.to_excel(writer, sheet_name="Statistics", index=False)
+        proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
+        enrichment_df.to_excel(writer, sheet_name="Highest mean share", index=False)
+        pla_summary_df.to_excel(writer, sheet_name="PLA cluster count", index=False)
+        group_df.to_excel(writer, sheet_name="Grouped comparison", index=False)
+        pd.DataFrame({"Date": DATES, **DAILY_TOTALS, "PLA / Cluster": pla_daily_total}).to_excel(
+            writer, sheet_name="Daily totals", index=False
+        )
+    excel_buffer.seek(0)
+    st.download_button(
+        "⬇ Download complete dbCBC report (Excel)",
+        data=excel_buffer.getvalue(),
+        file_name="dbCBC_analysis_report.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
-excel_buffer.seek(0)
-st.download_button(
-    "⬇ Download complete dbCBC report (Excel)",
-    data=excel_buffer.getvalue(),
-    file_name="dbCBC_analysis_report.xlsx",
-    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-)
+except (ImportError, ModuleNotFoundError):
+    st.warning(
+        "Excel export is temporarily unavailable because openpyxl is not installed. "
+        "Add 'openpyxl>=3.1.5' to requirements.txt in the app's repository root, "
+        "then reboot/redeploy the Streamlit app. Other dashboard functions remain available."
+    )
 
 # PDF 汇总报告；若部署环境未安装 reportlab，提示安装方式而不影响网页其他功能
 try:
@@ -833,4 +849,4 @@ except ImportError:
 with st.expander(t["notes"]):
     st.markdown(t["notes_body"])
 
-st.caption(t["footer"])
+# 已移除页面底部的技术栈说明文字
