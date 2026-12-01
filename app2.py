@@ -470,26 +470,46 @@ for date in selected_dates:
         plot_rows.append({"Date": date[5:], "Layer": layer, "Value": val})
 plot_df = pd.DataFrame(plot_rows)
 
+chart_style = st.radio(
+    "Chart type / 图表类型",
+    ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
+    horizontal=True,
+    index=0,
+    key="main_chart_style",
+)
+
 if plot_df.empty:
     st.info(t["sel_info"])
 else:
     chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
+    chart_df = plot_df.copy()
+    if chart_style == "100% stacked / 百分比堆叠":
+        totals = chart_df.groupby("Date")["Value"].transform("sum")
+        chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
+        chart_y_unit = "% of selected layers"
+        chart_mode = "stack"
+    else:
+        chart_y_unit = y_unit
+        chart_mode = "group" if chart_style == "Grouped bars / 分组柱状图" else "stack"
+
     fig = px.bar(
-        plot_df, x="Date", y="Value", color="Layer",
-        barmode="group",
+        chart_df, x="Date", y="Value", color="Layer",
+        barmode=chart_mode,
         category_orders={"Date": [d[5:] for d in DATES]},
         title=chart_title
     )
     fig.update_layout(
         height=540,
         xaxis_title="Experimental date",
-        yaxis_title=y_unit,
+        yaxis_title=chart_y_unit,
         hovermode="x unified",
         legend_title="Fraction",
         bargap=0.18,
         margin=dict(l=20, r=20, t=65, b=30),
     )
     fig.update_traces(marker_line_width=0)
+    if chart_style == "100% stacked / 百分比堆叠":
+        fig.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
     st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
     st.markdown(t["sel_vals"])
@@ -578,12 +598,31 @@ for di, date in enumerate(DATES):
             value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
         group_rows.append({"Date": date[5:], "Group": group_name, "Value": value})
 group_df = pd.DataFrame(group_rows)
+group_chart_style = st.radio(
+    "Grouped comparison chart / 分组汇总图表类型",
+    ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
+    horizontal=True,
+    index=0,
+    key="group_chart_style",
+)
+group_chart_df = group_df.copy()
+if group_chart_style == "100% stacked / 百分比堆叠":
+    group_totals = group_chart_df.groupby("Date")["Value"].transform("sum")
+    group_chart_df["Value"] = np.where(group_totals > 0, group_chart_df["Value"] / group_totals * 100, 0)
+    group_y_unit = "% of groups"
+    group_barmode = "stack"
+else:
+    group_y_unit = group_unit
+    group_barmode = "group" if group_chart_style == "Grouped bars / 分组柱状图" else "stack"
+
 fig_group = px.bar(
-    group_df, x="Date", y="Value", color="Group", barmode="group",
+    group_chart_df, x="Date", y="Value", color="Group", barmode=group_barmode,
     category_orders={"Date": [d[5:] for d in DATES]},
     title=f"{group_parameter} · {group_measure}"
 )
-fig_group.update_layout(height=430, yaxis_title=group_unit, hovermode="x unified", bargap=0.18)
+fig_group.update_layout(height=430, yaxis_title=group_y_unit, hovermode="x unified", bargap=0.18)
+if group_chart_style == "100% stacked / 百分比堆叠":
+    fig_group.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
 st.plotly_chart(fig_group, use_container_width=True, config={"displaylogo": False})
 st.dataframe(group_df.pivot(index="Date", columns="Group", values="Value"), use_container_width=True)
 
