@@ -188,7 +188,6 @@ T = {
     """,
         "footer": "dbCBC · Built with Python, Streamlit and Plotly",
 
-        # 交互比较里的控件标签（原来混有中文，已改成英/日）
         "grouping_mode": "Grouping mode",
         "grouping_individual": "Individual layers",
         "grouping_preset": "Preset major fractions",
@@ -206,8 +205,6 @@ T = {
         "legend_group": "Group",
         "chart_pct_warn": "For concentration data, 100% stacked bars show each category's share of the sum of displayed concentrations; this is a visual relative comparison, not a physical composition percentage.",
         "nav_title": "Navigation",
-        "nav_jump": "Jump to section",
-        "nav_current": "Current section",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -292,15 +289,13 @@ T = {
         "legend_group": "グループ",
         "chart_pct_warn": "濃度データの場合、100% 積み上げ棒グラフは表示中の各カテゴリの濃度合計に対する割合を示します。これは視覚的な相対比較であり、物理的な組成比ではありません。",
         "nav_title": "ナビゲーション",
-        "nav_jump": "セクションへ移動",
-        "nav_current": "現在のセクション",
     },
 }
 
 t = T[lang]
 
 # -----------------------------
-# 侧边栏：语言 + 导航（导航只是滚动跳转，所有内容都常驻页面）
+# 侧边栏：语言 + 自定义 HTML 导航（滚动时自动高亮）
 # -----------------------------
 nav_labels = [t["sec1"], t["sec2"], t["sec3"], t["sec4"]]
 section_anchors = ["section-1", "section-2", "section-3", "section-4"]
@@ -308,22 +303,88 @@ section_anchors = ["section-1", "section-2", "section-3", "section-4"]
 with st.sidebar:
     st.markdown("---")
     st.markdown(f"### 🧭 {t['nav_title']}")
-    selected_nav = st.radio(
-        t["nav_jump"],
-        nav_labels,
-        index=0,
-        key="section_nav",
-        label_visibility="collapsed",
-    )
-    # 当前区块标识
-    st.markdown(
-        f"""
-        <div style="background:#eef4fb; padding:8px 12px; border-radius:6px;
-                    border-left:4px solid #247BA0; margin-top:6px; font-size:0.9rem;">
-            📍 <b>{t['nav_current']}:</b><br>{selected_nav}
-        </div>
+    nav_html = '<div class="db-nav">'
+    for label, anchor in zip(nav_labels, section_anchors):
+        nav_html += (
+            f'<a class="db-nav-link" data-target="{anchor}" href="#{anchor}">{label}</a>'
+        )
+    nav_html += "</div>"
+    st.markdown(nav_html, unsafe_allow_html=True)
+
+    # 隐形组件：只负责注入 JS（滚动高亮 + 点击平滑跳转）
+    components.html(
+        """
+        <script>
+        (function() {
+          function setup() {
+            var doc = window.parent.document;
+            var win = window.parent;
+
+            var links = doc.querySelectorAll('.db-nav-link');
+            if (!links.length) return false;
+
+            // 点击平滑跳转（事件委托，只绑一次）
+            if (!doc.__dbNavClickBound) {
+              doc.addEventListener('click', function(e) {
+                var link = (e.target && e.target.closest)
+                  ? e.target.closest('.db-nav-link') : null;
+                if (!link) return;
+                e.preventDefault();
+                var target = doc.getElementById(link.getAttribute('data-target'));
+                if (target) {
+                  target.scrollIntoView({behavior: 'smooth', block: 'start'});
+                }
+              });
+              doc.__dbNavClickBound = true;
+            }
+
+            // 滚动时计算当前区块并高亮
+            function updateActive() {
+              var ls = Array.from(doc.querySelectorAll('.db-nav-link'));
+              var items = ls.map(function(l) {
+                return { link: l, el: doc.getElementById(l.getAttribute('data-target')) };
+              }).filter(function(x) { return x.el; });
+              if (!items.length) return;
+
+              // 参考线：视口顶部向下 25%
+              var refLine = (win.innerHeight || 800) * 0.25;
+              var best = items[0];
+              for (var i = 0; i < items.length; i++) {
+                var rect = items[i].el.getBoundingClientRect();
+                if (rect.top <= refLine) best = items[i];
+              }
+              items.forEach(function(x) {
+                if (x === best) x.link.classList.add('db-active');
+                else x.link.classList.remove('db-active');
+              });
+            }
+            win.__dbNavUpdateActive = updateActive;
+
+            // scroll / resize 只绑一次（capture 捕获所有滚动容器）
+            if (!win.__dbNavScrollBound) {
+              doc.addEventListener('scroll', function() {
+                if (win.__dbNavUpdateActive) win.__dbNavUpdateActive();
+              }, true);
+              win.addEventListener('resize', function() {
+                if (win.__dbNavUpdateActive) win.__dbNavUpdateActive();
+              });
+              win.__dbNavScrollBound = true;
+            }
+
+            updateActive();
+            return true;
+          }
+
+          var tries = 0;
+          function boot() {
+            if (setup() || tries++ > 25) return;
+            setTimeout(boot, 200);
+          }
+          boot();
+        })();
+        </script>
         """,
-        unsafe_allow_html=True,
+        height=0,
     )
 
 # -----------------------------
@@ -364,11 +425,31 @@ st.markdown("""
 [data-testid="stAppDeployButton"] {display: none !important;}
 header a[href*="github.com"] {display: none !important;}
 
-/* 侧边栏导航选中项高亮 */
-[data-testid="stSidebar"] [role="radiogroup"] label[data-checked="true"] {
+/* 自定义侧边栏导航 */
+.db-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+}
+.db-nav-link {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: #344054 !important;
+    text-decoration: none !important;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    border-left: 4px solid transparent;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+.db-nav-link:hover { background: #f2f6fa; }
+.db-nav-link.db-active {
     background: #e3f0fb;
-    border-radius: 6px;
-    padding: 4px 8px;
+    border-left-color: #247BA0;
+    color: #123f57 !important;
+    font-weight: 600;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -528,7 +609,6 @@ with c2:
 with c3:
     selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
-# 分组模式（原先混有中文，这里改成纯英/日）
 grouping_mode = st.radio(
     t["grouping_mode"],
     [t["grouping_individual"], t["grouping_preset"], t["grouping_custom"]],
@@ -633,7 +713,6 @@ elif measure == "Fraction (%)":
 else:
     y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
 
-# 图表类型（原先混有中文，这里改成纯英/日）
 chart_style = st.radio(
     t["chart_type"],
     [t["chart_grouped"], t["chart_stacked"], t["chart_pct"]],
@@ -935,25 +1014,3 @@ except ImportError:
 
 with st.expander(t["notes"]):
     st.markdown(t["notes_body"])
-
-# -----------------------------
-# 导航滚动：只在导航切换时触发一次 scrollIntoView，
-# 避免用户操作其他控件时页面被拉回顶部
-# -----------------------------
-_selected_anchor = section_anchors[nav_labels.index(selected_nav)]
-if st.session_state.get("_last_scrolled_anchor") != _selected_anchor:
-    st.session_state["_last_scrolled_anchor"] = _selected_anchor
-    components.html(
-        f"""
-        <script>
-            setTimeout(function () {{
-                var doc = window.parent.document;
-                var el = doc.getElementById('{_selected_anchor}');
-                if (el) {{
-                    el.scrollIntoView({{behavior: 'smooth', block: 'start'}});
-                }}
-            }}, 250);
-        </script>
-        """,
-        height=0,
-    )
