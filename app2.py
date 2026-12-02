@@ -501,12 +501,15 @@ for date in selected_dates:
 
         if grouping_mode == "Individual layers / 单独离心层":
             li = indices[0]
-            if amount_mode:
-                value = df[
-                    (df["Date"] == date) & (df["Layer"] == members[0])
-                ][selected_metric].iloc[0]
-            else:
-                value = DATA[selected_metric][di][li]
+            if parameter == "PLA / Cluster":
+                value = DATA["PLA / Cluster count"][di][li]
+            elif measure == "Concentration":
+                value = DATA[f"{parameter} concentration"][di][li]
+            elif measure == "Fraction (%)":
+                value = DATA[f"{parameter} fraction (%)"][di][li]
+            else:  # Layer amount = concentration × that layer's volume
+                concentration = DATA[f"{parameter} concentration"][di][li]
+                value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
         elif parameter == "PLA / Cluster":
             vals = np.array(
                 [DATA["PLA / Cluster count"][di][i] for i in indices],
@@ -546,6 +549,19 @@ for date in selected_dates:
         })
 
 plot_df = pd.DataFrame(plot_rows)
+# Excel 导出中的 Grouped comparison 工作表使用当前交互式比较结果。
+group_df = plot_df.copy()
+
+# 根据当前测量方式设置纵轴单位。
+if parameter == "PLA / Cluster":
+    y_unit = "count"
+elif measure == "Concentration":
+    y_unit = UNITS[f"{parameter} concentration"]
+elif measure == "Fraction (%)":
+    y_unit = "%"
+else:
+    y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
+
 chart_style = st.radio(
     "Chart type / 图表类型",
     ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
