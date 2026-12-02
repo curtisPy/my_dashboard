@@ -439,37 +439,113 @@ with c2:
 with c3:
     selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
-layer_options = st.multiselect(t["layers"], LAYERS, default=LAYERS)
+# -----------------------------
+# Interactive comparison：原始离心层与自定义组分在同一分析区切换
+# -----------------------------
+grouping_mode = st.radio(
+    "Grouping mode / 分组模式",
+    ["Individual layers / 单独离心层", "Preset major fractions / 预设大组分", "Custom groups / 自定义组合"],
+    horizontal=True,
+    index=0,
+    key="comparison_grouping_mode",
+)
 
-if parameter == "PLA / Cluster":
-    selected_metric = "PLA / Cluster count"
-    y_unit = "count"
-    amount_mode = False
-elif measure == "Concentration":
-    selected_metric = f"{parameter} concentration"
-    y_unit = UNITS[selected_metric]
-    amount_mode = False
-elif measure == "Fraction (%)":
-    selected_metric = f"{parameter} fraction (%)"
-    y_unit = "%"
-    amount_mode = False
+if grouping_mode == "Individual layers / 单独离心层":
+    selected_categories = st.multiselect(
+        t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
+    )
+    category_name = "Layer"
+    category_groups = {layer: [layer] for layer in selected_categories}
 else:
-    selected_metric = f"{parameter} amount (×10³ cells)" if parameter in ["PLT", "WBC"] else "RBC amount (×10⁶ cells)"
-    y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
-    amount_mode = True
+    if grouping_mode == "Preset major fractions / 预设大组分":
+        category_groups = {
+            "Plasma": ["Plasma 1", "Plasma 2"],
+            "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+            "RBC": ["RBC 1", "RBC 2"],
+        }
+    else:
+        st.caption(
+            "Choose the layers included in each custom group. "
+            "A layer may be included in more than one group."
+        )
+        cg1, cg2, cg3 = st.columns(3)
+        with cg1:
+            custom_a = st.multiselect(
+                "Custom group A", LAYERS,
+                default=["Plasma 1", "Plasma 2"], key="comparison_custom_a"
+            )
+        with cg2:
+            custom_b = st.multiselect(
+                "Custom group B", LAYERS,
+                default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                key="comparison_custom_b"
+            )
+        with cg3:
+            custom_c = st.multiselect(
+                "Custom group C", LAYERS,
+                default=["RBC 1", "RBC 2"], key="comparison_custom_c"
+            )
+        category_groups = {
+            name: members for name, members in {
+                "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
+            }.items() if members
+        }
+    category_name = "Group"
 
+# 根据当前参数、测量方式和分组模式，统一生成一份绘图数据
 plot_rows = []
 for date in selected_dates:
     di = DATES.index(date)
-    for layer in layer_options:
-        li = LAYERS.index(layer)
-        if amount_mode:
-            val = df[(df["Date"] == date) & (df["Layer"] == layer)][selected_metric].iloc[0]
-        else:
-            val = DATA[selected_metric][di][li]
-        plot_rows.append({"Date": date[5:], "Layer": layer, "Value": val})
-plot_df = pd.DataFrame(plot_rows)
+    for category, members in category_groups.items():
+        indices = [LAYERS.index(layer) for layer in members]
 
+        if grouping_mode == "Individual layers / 单独离心层":
+            li = indices[0]
+            if amount_mode:
+                value = df[
+                    (df["Date"] == date) & (df["Layer"] == members[0])
+                ][selected_metric].iloc[0]
+            else:
+                value = DATA[selected_metric][di][li]
+        elif parameter == "PLA / Cluster":
+            vals = np.array(
+                [DATA["PLA / Cluster count"][di][i] for i in indices],
+                dtype=float
+            )
+            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+        elif measure == "Concentration":
+            vals = np.array(
+                [DATA[f"{parameter} concentration"][di][i] for i in indices],
+                dtype=float
+            )
+            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+            valid = np.isfinite(vals)
+            value = (
+                float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid]))
+                if valid.any() else np.nan
+            )
+        elif measure == "Fraction (%)":
+            vals = np.array(
+                [DATA[f"{parameter} fraction (%)"][di][i] for i in indices],
+                dtype=float
+            )
+            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+        else:  # Layer amount：组内绝对量求和
+            vals = np.array(
+                [DATA[f"{parameter} concentration"][di][i] for i in indices],
+                dtype=float
+            )
+            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+            valid = np.isfinite(vals)
+            value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
+
+        plot_rows.append({
+            "Date": date[5:],
+            category_name: category,
+            "Value": value
+        })
+
+plot_df = pd.DataFrame(plot_rows)
 chart_style = st.radio(
     "Chart type / 图表类型",
     ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
@@ -486,14 +562,20 @@ else:
     if chart_style == "100% stacked / 百分比堆叠":
         totals = chart_df.groupby("Date")["Value"].transform("sum")
         chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
-        chart_y_unit = "% of selected layers"
+        chart_y_unit = "% of selected categories"
         chart_mode = "stack"
+        if parameter != "PLA / Cluster" and measure == "Concentration":
+            st.warning(
+                "For concentration data, 100% stacked bars show each category's "
+                "share of the sum of displayed concentrations; this is a visual "
+                "relative comparison, not a physical composition percentage."
+            )
     else:
         chart_y_unit = y_unit
         chart_mode = "group" if chart_style == "Grouped bars / 分组柱状图" else "stack"
 
     fig = px.bar(
-        chart_df, x="Date", y="Value", color="Layer",
+        chart_df, x="Date", y="Value", color=category_name,
         barmode=chart_mode,
         category_orders={"Date": [d[5:] for d in DATES]},
         title=chart_title
@@ -503,7 +585,7 @@ else:
         xaxis_title="Experimental date",
         yaxis_title=chart_y_unit,
         hovermode="x unified",
-        legend_title="Fraction",
+        legend_title="Fraction" if category_name == "Layer" else "Group",
         bargap=0.18,
         margin=dict(l=20, r=20, t=65, b=30),
     )
@@ -513,118 +595,9 @@ else:
     st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
     st.markdown(t["sel_vals"])
-    pivot = plot_df.pivot(index="Date", columns="Layer", values="Value").reindex([d[5:] for d in selected_dates])
+    pivot = plot_df.pivot(index="Date", columns=category_name, values="Value")
+    pivot = pivot.reindex([d[5:] for d in selected_dates])
     st.dataframe(pivot, use_container_width=True)
-
-# -----------------------------
-# 自定义分组分析：按主要离心分层汇总
-# 浓度采用体积加权平均；比例、绝对量和 PLA count 采用组内求和
-# -----------------------------
-st.divider()
-st.subheader("Custom fraction grouping")
-st.caption(
-    "Compare individual layers with grouped fractions. For grouped concentration, "
-    "the value is calculated as total cells divided by total sample volume; "
-    "fraction, layer amount and PLA counts are summed within each group."
-)
-group_mode = st.radio(
-    "Grouping mode",
-    ["Individual layers", "Preset major fractions", "Custom groups"],
-    horizontal=True,
-    key="group_mode"
-)
-if group_mode == "Preset major fractions":
-    GROUPS = {
-        "Plasma": ["Plasma 1", "Plasma 2"],
-        "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-        "RBC": ["RBC 1", "RBC 2"],
-    }
-elif group_mode == "Custom groups":
-    st.caption("Choose the layers included in each custom group. A layer may be included in more than one group.")
-    cg1, cg2, cg3 = st.columns(3)
-    with cg1:
-        custom_plasma = st.multiselect("Custom group A", LAYERS, default=["Plasma 1", "Plasma 2"], key="custom_group_a")
-    with cg2:
-        custom_buffy = st.multiselect("Custom group B", LAYERS, default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"], key="custom_group_b")
-    with cg3:
-        custom_rbc = st.multiselect("Custom group C", LAYERS, default=["RBC 1", "RBC 2"], key="custom_group_c")
-    GROUPS = {name: members for name, members in {
-        "Group A": custom_plasma, "Group B": custom_buffy, "Group C": custom_rbc
-    }.items() if members}
-else:
-    GROUPS = {layer: [layer] for layer in LAYERS}
-
-group_parameter = st.selectbox(
-    "Parameter for grouped comparison", ["PLT", "RBC", "WBC", "PLA / Cluster"],
-    key="group_parameter"
-)
-if group_parameter == "PLA / Cluster":
-    group_measure = "Count"
-    group_metric = "PLA / Cluster count"
-    group_unit = "count"
-else:
-    group_measure = st.selectbox(
-        "Grouped measurement", ["Concentration", "Fraction (%)", "Layer amount"],
-        key="group_measure"
-    )
-    if group_measure == "Concentration":
-        group_metric = f"{group_parameter} concentration"
-        group_unit = UNITS[group_metric]
-    elif group_measure == "Fraction (%)":
-        group_metric = f"{group_parameter} fraction (%)"
-        group_unit = "%"
-    else:
-        group_metric = f"{group_parameter} amount"
-        group_unit = "×10⁶ cells" if group_parameter == "RBC" else "×10³ cells"
-
-group_rows = []
-for di, date in enumerate(DATES):
-    for group_name, members in GROUPS.items():
-        indices = [LAYERS.index(x) for x in members]
-        volumes = np.array([VOLUMES[x] for x in members], dtype=float)
-        if group_parameter == "PLA / Cluster":
-            vals = np.array([DATA["PLA / Cluster count"][di][i] for i in indices], dtype=float)
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
-        elif group_measure == "Concentration":
-            vals = np.array([DATA[group_metric][di][i] for i in indices], dtype=float)
-            valid = np.isfinite(vals)
-            value = float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid])) if valid.any() else np.nan
-        elif group_measure == "Fraction (%)":
-            vals = np.array([DATA[group_metric][di][i] for i in indices], dtype=float)
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
-        else:
-            vals = np.array([DATA[f"{group_parameter} concentration"][di][i] for i in indices], dtype=float)
-            valid = np.isfinite(vals)
-            value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
-        group_rows.append({"Date": date[5:], "Group": group_name, "Value": value})
-group_df = pd.DataFrame(group_rows)
-group_chart_style = st.radio(
-    "Grouped comparison chart / 分组汇总图表类型",
-    ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
-    horizontal=True,
-    index=0,
-    key="group_chart_style",
-)
-group_chart_df = group_df.copy()
-if group_chart_style == "100% stacked / 百分比堆叠":
-    group_totals = group_chart_df.groupby("Date")["Value"].transform("sum")
-    group_chart_df["Value"] = np.where(group_totals > 0, group_chart_df["Value"] / group_totals * 100, 0)
-    group_y_unit = "% of groups"
-    group_barmode = "stack"
-else:
-    group_y_unit = group_unit
-    group_barmode = "group" if group_chart_style == "Grouped bars / 分组柱状图" else "stack"
-
-fig_group = px.bar(
-    group_chart_df, x="Date", y="Value", color="Group", barmode=group_barmode,
-    category_orders={"Date": [d[5:] for d in DATES]},
-    title=f"{group_parameter} · {group_measure}"
-)
-fig_group.update_layout(height=430, yaxis_title=group_y_unit, hovermode="x unified", bargap=0.18)
-if group_chart_style == "100% stacked / 百分比堆叠":
-    fig_group.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
-st.plotly_chart(fig_group, use_container_width=True, config={"displaylogo": False})
-st.dataframe(group_df.pivot(index="Date", columns="Group", values="Value"), use_container_width=True)
 
 # -----------------------------
 # 自动分析，下面这些结论都是代码现算的，不是写死的
