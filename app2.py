@@ -260,6 +260,14 @@ T = {
 
 t = T[lang]
 
+# Sidebar navigation: each analysis module is displayed as its own page.
+page = st.sidebar.radio(
+    "Navigation / ナビゲーション",
+    [t["sec1"], t["sec2"], t["sec3"], t["sec4"]],
+    index=0,
+    key="dashboard_page_navigation",
+)
+
 # -----------------------------
 # 把这些数据整理成一张大表，一行就是某个日期某一层
 # -----------------------------
@@ -280,6 +288,12 @@ for di, date in enumerate(DATES):
 
 df = pd.DataFrame(records)
 
+# PLA / Cluster has no source-report total row, so sum recorded layer counts once for all pages.
+pla_daily_total = [
+    float(np.nansum(np.array(row, dtype=float)))
+    for row in DATA["PLA / Cluster count"]
+]
+
 # -----------------------------
 # 页面样式和画图
 # -----------------------------
@@ -297,330 +311,331 @@ header a[href*="github.com"] {display: none !important;}
 
 st.title(t["title"])
 st.caption(t["subtitle"])
-st.markdown(t["intro"])
 
-# 最上面四个卡片用的是最后一天（30 Nov）的数，跟最新一次报告对上
-st.markdown(t["kpi_note"], unsafe_allow_html=True)
-k1, k2, k3, k4 = st.columns(4)
-k1.metric(t["kpi_plt"], f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
-k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
-k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
-k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
+if page == t["sec1"]:
+    st.markdown(t["intro"])
+    # KPI cards show the latest experiment day (30 Nov).
+    st.markdown(t["kpi_note"], unsafe_allow_html=True)
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric(t["kpi_plt"], f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
+    k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
+    k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
+    k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
 
-st.divider()
-st.header(t["sec1"])
-st.caption(t["sec1_cap"])
+if page == t["sec1"]:
+    st.divider()
+    st.header(t["sec1"])
+    st.caption(t["sec1_cap"])
 
-heatmap_specs = [
-    ("PLT concentration", t["heat_plt_conc"], "Blues"),
-    ("PLT fraction (%)", t["heat_plt_frac"], "Blues"),
-    ("RBC concentration", t["heat_rbc_conc"], "Reds"),
-    ("RBC fraction (%)", t["heat_rbc_frac"], "Reds"),
-    ("WBC concentration", t["heat_wbc_conc"], "Greens"),
-    ("WBC fraction (%)", t["heat_wbc_frac"], "Greens"),
-    ("PLA / Cluster count", t["heat_pla"], "Purples"),
-]
+    heatmap_specs = [
+        ("PLT concentration", t["heat_plt_conc"], "Blues"),
+        ("PLT fraction (%)", t["heat_plt_frac"], "Blues"),
+        ("RBC concentration", t["heat_rbc_conc"], "Reds"),
+        ("RBC fraction (%)", t["heat_rbc_frac"], "Reds"),
+        ("WBC concentration", t["heat_wbc_conc"], "Greens"),
+        ("WBC fraction (%)", t["heat_wbc_frac"], "Greens"),
+        ("PLA / Cluster count", t["heat_pla"], "Purples"),
+    ]
 
-for start in [0, 2, 4]:
-    left, right = st.columns(2)
-    for col, spec in zip([left, right], heatmap_specs[start:start+2]):
-        metric, title, colorscale = spec
-        matrix = np.array(DATA[metric], dtype=float)
-        with col:
-            fig = go.Figure(data=go.Heatmap(
-                z=matrix,
-                x=LAYERS,
-                y=[d[5:] for d in DATES],
-                colorscale=colorscale,
-                colorbar=dict(title=UNITS[metric], thickness=12),
-                hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Value: %{z}<extra></extra>",
-                zmin=0,
-                connectgaps=False,
-            ))
-            fig.update_layout(
-                title=dict(text=title, x=0.01, xanchor="left"),
-                height=330,
-                margin=dict(l=55, r=20, t=55, b=90),
-                xaxis=dict(tickangle=-35, title="Fraction"),
-                yaxis=dict(title="Date", autorange="reversed"),
-                font=dict(size=11),
-            )
-            # 往每个格子里填数字，缺的就空着不填
-            for yi, row in enumerate(matrix):
-                for xi, val in enumerate(row):
-                    if np.isfinite(val):
-                        label = f"{val:.2f}" if metric.startswith("RBC") or metric.startswith("WBC") else f"{val:g}"
-                        fig.add_annotation(
-                            x=LAYERS[xi], y=DATES[yi][5:], text=label,
-                            showarrow=False, font=dict(size=8, color="#17202a")
-                        )
-            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+    for start in [0, 2, 4]:
+        left, right = st.columns(2)
+        for col, spec in zip([left, right], heatmap_specs[start:start+2]):
+            metric, title, colorscale = spec
+            matrix = np.array(DATA[metric], dtype=float)
+            with col:
+                fig = go.Figure(data=go.Heatmap(
+                    z=matrix,
+                    x=LAYERS,
+                    y=[d[5:] for d in DATES],
+                    colorscale=colorscale,
+                    colorbar=dict(title=UNITS[metric], thickness=12),
+                    hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Value: %{z}<extra></extra>",
+                    zmin=0,
+                    connectgaps=False,
+                ))
+                fig.update_layout(
+                    title=dict(text=title, x=0.01, xanchor="left"),
+                    height=330,
+                    margin=dict(l=55, r=20, t=55, b=90),
+                    xaxis=dict(tickangle=-35, title="Fraction"),
+                    yaxis=dict(title="Date", autorange="reversed"),
+                    font=dict(size=11),
+                )
+                # 往每个格子里填数字，缺的就空着不填
+                for yi, row in enumerate(matrix):
+                    for xi, val in enumerate(row):
+                        if np.isfinite(val):
+                            label = f"{val:.2f}" if metric.startswith("RBC") or metric.startswith("WBC") else f"{val:g}"
+                            fig.add_annotation(
+                                x=LAYERS[xi], y=DATES[yi][5:], text=label,
+                                showarrow=False, font=dict(size=8, color="#17202a")
+                            )
+                st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-# 最后这张热图单独占满一行
-metric, title, colorscale = heatmap_specs[-1]
-matrix = np.array(DATA[metric], dtype=float)
-fig = go.Figure(data=go.Heatmap(
-    z=matrix, x=LAYERS, y=[d[5:] for d in DATES], colorscale=colorscale,
-    colorbar=dict(title="count", thickness=12),
-    hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>",
-    zmin=0
-))
-fig.update_layout(title=title, height=300, margin=dict(l=55, r=20, t=50, b=85),
-                  xaxis=dict(tickangle=-35, title="Fraction"),
-                  yaxis=dict(title="Date", autorange="reversed"))
-for yi, row in enumerate(matrix):
-    for xi, val in enumerate(row):
-        if np.isfinite(val):
-            fig.add_annotation(x=LAYERS[xi], y=DATES[yi][5:], text=f"{val:g}",
-                               showarrow=False, font=dict(size=9, color="#17202a"))
-st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
-
-# -----------------------------
-# 每天的总量，PLA 也一起放进来
-# -----------------------------
-st.subheader(t["daily"])
-st.caption(t["daily_cap"])
-# PLA 报告里没有 total 行，就自己把 8 层加起来。先把每行转成 float，None 才会变成 nan，
-# 不然 nansum 碰到 None 会直接报错
-pla_daily_total = [
-    float(np.nansum(np.array(row, dtype=float)))
-    for row in DATA["PLA / Cluster count"]
-]
-
-total_specs = [
-    ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
-    ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
-    ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
-    ("PLA / Cluster", pla_daily_total, "#7B5EA7", t["tot_pla"]),
-]
-total_cols = st.columns(4)
-for col, (cell, vals, color, title) in zip(total_cols, total_specs):
-    fig = px.bar(
-        pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
-        x="Date", y="Total", title=title,
-        color_discrete_sequence=[color],
-        text_auto=".3s"
-    )
-    fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
-    fig.update_layout(height=280, margin=dict(l=15, r=15, t=55, b=25))
-    col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
-
-st.divider()
-st.header(t["sec2"])
-st.caption(t["sec2_cap"])
-
-c1, c2, c3 = st.columns([1.15, 1.2, 1.5])
-with c1:
-    parameter = st.selectbox(
-        t["param"],
-        ["PLT", "RBC", "WBC", "PLA / Cluster"],
-        index=0
-    )
-with c2:
-    if parameter == "PLA / Cluster":
-        measure = "Count"
-        st.selectbox(
-            t["measure"], [t["m_count"]], disabled=True,
-            help=t["measure_help_pla"]
-        )
-    else:
-        measure_label = st.selectbox(
-            t["measure"],
-            [t["m_conc"], t["m_frac"], t["m_amt"]],
-            index=0,
-            key=f"measure_{parameter}",
-            help=t["measure_help"]
-        )
-        measure = {
-            t["m_conc"]: "Concentration",
-            t["m_frac"]: "Fraction (%)",
-            t["m_amt"]: "Layer amount",
-        }[measure_label]
-with c3:
-    selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
-
-# -----------------------------
-# Interactive comparison：原始离心层与自定义组分在同一分析区切换
-# -----------------------------
-grouping_mode = st.radio(
-    "Grouping mode / 分组模式",
-    ["Individual layers / 单独离心层", "Preset major fractions / 预设大组分", "Custom groups / 自定义组合"],
-    horizontal=True,
-    index=0,
-    key="comparison_grouping_mode",
-)
-
-if grouping_mode == "Individual layers / 单独离心层":
-    selected_categories = st.multiselect(
-        t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
-    )
-    category_name = "Layer"
-    category_groups = {layer: [layer] for layer in selected_categories}
-else:
-    if grouping_mode == "Preset major fractions / 预设大组分":
-        category_groups = {
-            "Plasma": ["Plasma 1", "Plasma 2"],
-            "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-            "RBC": ["RBC 1", "RBC 2"],
-        }
-    else:
-        st.caption(
-            "Choose the layers included in each custom group. "
-            "A layer may be included in more than one group."
-        )
-        cg1, cg2, cg3 = st.columns(3)
-        with cg1:
-            custom_a = st.multiselect(
-                "Custom group A", LAYERS,
-                default=["Plasma 1", "Plasma 2"], key="comparison_custom_a"
-            )
-        with cg2:
-            custom_b = st.multiselect(
-                "Custom group B", LAYERS,
-                default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-                key="comparison_custom_b"
-            )
-        with cg3:
-            custom_c = st.multiselect(
-                "Custom group C", LAYERS,
-                default=["RBC 1", "RBC 2"], key="comparison_custom_c"
-            )
-        category_groups = {
-            name: members for name, members in {
-                "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
-            }.items() if members
-        }
-    category_name = "Group"
-
-# 根据当前参数、测量方式和分组模式，统一生成一份绘图数据
-plot_rows = []
-for date in selected_dates:
-    di = DATES.index(date)
-    for category, members in category_groups.items():
-        indices = [LAYERS.index(layer) for layer in members]
-
-        if grouping_mode == "Individual layers / 单独离心层":
-            li = indices[0]
-            if parameter == "PLA / Cluster":
-                value = DATA["PLA / Cluster count"][di][li]
-            elif measure == "Concentration":
-                value = DATA[f"{parameter} concentration"][di][li]
-            elif measure == "Fraction (%)":
-                value = DATA[f"{parameter} fraction (%)"][di][li]
-            else:  # Layer amount = concentration × that layer's volume
-                concentration = DATA[f"{parameter} concentration"][di][li]
-                value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
-        elif parameter == "PLA / Cluster":
-            vals = np.array(
-                [DATA["PLA / Cluster count"][di][i] for i in indices],
-                dtype=float
-            )
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
-        elif measure == "Concentration":
-            vals = np.array(
-                [DATA[f"{parameter} concentration"][di][i] for i in indices],
-                dtype=float
-            )
-            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
-            valid = np.isfinite(vals)
-            value = (
-                float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid]))
-                if valid.any() else np.nan
-            )
-        elif measure == "Fraction (%)":
-            vals = np.array(
-                [DATA[f"{parameter} fraction (%)"][di][i] for i in indices],
-                dtype=float
-            )
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
-        else:  # Layer amount：组内绝对量求和
-            vals = np.array(
-                [DATA[f"{parameter} concentration"][di][i] for i in indices],
-                dtype=float
-            )
-            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
-            valid = np.isfinite(vals)
-            value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
-
-        plot_rows.append({
-            "Date": date[5:],
-            category_name: category,
-            "Value": value
-        })
-
-plot_df = pd.DataFrame(plot_rows)
-# Excel 导出中的 Grouped comparison 工作表使用当前交互式比较结果。
-group_df = plot_df.copy()
-
-# 根据当前测量方式设置纵轴单位。
-if parameter == "PLA / Cluster":
-    y_unit = "count"
-elif measure == "Concentration":
-    y_unit = UNITS[f"{parameter} concentration"]
-elif measure == "Fraction (%)":
-    y_unit = "%"
-else:
-    y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
-
-chart_style = st.radio(
-    "Chart type / 图表类型",
-    ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
-    horizontal=True,
-    index=0,
-    key="main_chart_style",
-)
-
-if plot_df.empty:
-    st.info(t["sel_info"])
-else:
-    chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
-    chart_df = plot_df.copy()
-    if chart_style == "100% stacked / 百分比堆叠":
-        totals = chart_df.groupby("Date")["Value"].transform("sum")
-        chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
-        chart_y_unit = "% of selected categories"
-        chart_mode = "stack"
-        if parameter != "PLA / Cluster" and measure == "Concentration":
-            st.warning(
-                "For concentration data, 100% stacked bars show each category's "
-                "share of the sum of displayed concentrations; this is a visual "
-                "relative comparison, not a physical composition percentage."
-            )
-    else:
-        chart_y_unit = y_unit
-        chart_mode = "group" if chart_style == "Grouped bars / 分组柱状图" else "stack"
-
-    fig = px.bar(
-        chart_df, x="Date", y="Value", color=category_name,
-        barmode=chart_mode,
-        category_orders={"Date": [d[5:] for d in DATES]},
-        title=chart_title
-    )
-    fig.update_layout(
-        height=540,
-        xaxis_title="Experimental date",
-        yaxis_title=chart_y_unit,
-        hovermode="x unified",
-        legend_title="Fraction" if category_name == "Layer" else "Group",
-        bargap=0.18,
-        margin=dict(l=20, r=20, t=65, b=30),
-    )
-    fig.update_traces(marker_line_width=0)
-    if chart_style == "100% stacked / 百分比堆叠":
-        fig.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
+    # 最后这张热图单独占满一行
+    metric, title, colorscale = heatmap_specs[-1]
+    matrix = np.array(DATA[metric], dtype=float)
+    fig = go.Figure(data=go.Heatmap(
+        z=matrix, x=LAYERS, y=[d[5:] for d in DATES], colorscale=colorscale,
+        colorbar=dict(title="count", thickness=12),
+        hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>",
+        zmin=0
+    ))
+    fig.update_layout(title=title, height=300, margin=dict(l=55, r=20, t=50, b=85),
+                      xaxis=dict(tickangle=-35, title="Fraction"),
+                      yaxis=dict(title="Date", autorange="reversed"))
+    for yi, row in enumerate(matrix):
+        for xi, val in enumerate(row):
+            if np.isfinite(val):
+                fig.add_annotation(x=LAYERS[xi], y=DATES[yi][5:], text=f"{val:g}",
+                                   showarrow=False, font=dict(size=9, color="#17202a"))
     st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-    st.markdown(t["sel_vals"])
-    pivot = plot_df.pivot(index="Date", columns=category_name, values="Value")
-    pivot = pivot.reindex([d[5:] for d in selected_dates])
-    st.dataframe(pivot, use_container_width=True)
+    # -----------------------------
+    # 每天的总量，PLA 也一起放进来
+    # -----------------------------
+    st.subheader(t["daily"])
+    st.caption(t["daily_cap"])
+    total_specs = [
+        ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
+        ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
+        ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
+        ("PLA / Cluster", pla_daily_total, "#7B5EA7", t["tot_pla"]),
+    ]
+    total_cols = st.columns(4)
+    for col, (cell, vals, color, title) in zip(total_cols, total_specs):
+        fig = px.bar(
+            pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
+            x="Date", y="Total", title=title,
+            color_discrete_sequence=[color],
+            text_auto=".3s"
+        )
+        fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
+        fig.update_layout(height=280, margin=dict(l=15, r=15, t=55, b=25))
+        col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+
+# Keep the latest comparison available when navigating to the export page.
+plot_df = st.session_state.get("comparison_export_df", pd.DataFrame(columns=["Date", "Layer", "Value"]))
+group_df = plot_df.copy()
+
+if page == t["sec2"]:
+    st.divider()
+    st.header(t["sec2"])
+    st.caption(t["sec2_cap"])
+
+    c1, c2, c3 = st.columns([1.15, 1.2, 1.5])
+    with c1:
+        parameter = st.selectbox(
+            t["param"],
+            ["PLT", "RBC", "WBC", "PLA / Cluster"],
+            index=0
+        )
+    with c2:
+        if parameter == "PLA / Cluster":
+            measure = "Count"
+            st.selectbox(
+                t["measure"], [t["m_count"]], disabled=True,
+                help=t["measure_help_pla"]
+            )
+        else:
+            measure_label = st.selectbox(
+                t["measure"],
+                [t["m_conc"], t["m_frac"], t["m_amt"]],
+                index=0,
+                key=f"measure_{parameter}",
+                help=t["measure_help"]
+            )
+            measure = {
+                t["m_conc"]: "Concentration",
+                t["m_frac"]: "Fraction (%)",
+                t["m_amt"]: "Layer amount",
+            }[measure_label]
+    with c3:
+        selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
+
+    # -----------------------------
+    # Interactive comparison：原始离心层与自定义组分在同一分析区切换
+    # -----------------------------
+    grouping_mode = st.radio(
+        "Grouping mode / 分组模式",
+        ["Individual layers / 单独离心层", "Preset major fractions / 预设大组分", "Custom groups / 自定义组合"],
+        horizontal=True,
+        index=0,
+        key="comparison_grouping_mode",
+    )
+
+    if grouping_mode == "Individual layers / 单独离心层":
+        selected_categories = st.multiselect(
+            t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
+        )
+        category_name = "Layer"
+        category_groups = {layer: [layer] for layer in selected_categories}
+    else:
+        if grouping_mode == "Preset major fractions / 预设大组分":
+            category_groups = {
+                "Plasma": ["Plasma 1", "Plasma 2"],
+                "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                "RBC": ["RBC 1", "RBC 2"],
+            }
+        else:
+            st.caption(
+                "Choose the layers included in each custom group. "
+                "A layer may be included in more than one group."
+            )
+            cg1, cg2, cg3 = st.columns(3)
+            with cg1:
+                custom_a = st.multiselect(
+                    "Custom group A", LAYERS,
+                    default=["Plasma 1", "Plasma 2"], key="comparison_custom_a"
+                )
+            with cg2:
+                custom_b = st.multiselect(
+                    "Custom group B", LAYERS,
+                    default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                    key="comparison_custom_b"
+                )
+            with cg3:
+                custom_c = st.multiselect(
+                    "Custom group C", LAYERS,
+                    default=["RBC 1", "RBC 2"], key="comparison_custom_c"
+                )
+            category_groups = {
+                name: members for name, members in {
+                    "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
+                }.items() if members
+            }
+        category_name = "Group"
+
+    # 根据当前参数、测量方式和分组模式，统一生成一份绘图数据
+    plot_rows = []
+    for date in selected_dates:
+        di = DATES.index(date)
+        for category, members in category_groups.items():
+            indices = [LAYERS.index(layer) for layer in members]
+
+            if grouping_mode == "Individual layers / 单独离心层":
+                li = indices[0]
+                if parameter == "PLA / Cluster":
+                    value = DATA["PLA / Cluster count"][di][li]
+                elif measure == "Concentration":
+                    value = DATA[f"{parameter} concentration"][di][li]
+                elif measure == "Fraction (%)":
+                    value = DATA[f"{parameter} fraction (%)"][di][li]
+                else:  # Layer amount = concentration × that layer's volume
+                    concentration = DATA[f"{parameter} concentration"][di][li]
+                    value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
+            elif parameter == "PLA / Cluster":
+                vals = np.array(
+                    [DATA["PLA / Cluster count"][di][i] for i in indices],
+                    dtype=float
+                )
+                value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+            elif measure == "Concentration":
+                vals = np.array(
+                    [DATA[f"{parameter} concentration"][di][i] for i in indices],
+                    dtype=float
+                )
+                volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+                valid = np.isfinite(vals)
+                value = (
+                    float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid]))
+                    if valid.any() else np.nan
+                )
+            elif measure == "Fraction (%)":
+                vals = np.array(
+                    [DATA[f"{parameter} fraction (%)"][di][i] for i in indices],
+                    dtype=float
+                )
+                value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+            else:  # Layer amount：组内绝对量求和
+                vals = np.array(
+                    [DATA[f"{parameter} concentration"][di][i] for i in indices],
+                    dtype=float
+                )
+                volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+                valid = np.isfinite(vals)
+                value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
+
+            plot_rows.append({
+                "Date": date[5:],
+                category_name: category,
+                "Value": value
+            })
+
+    plot_df = pd.DataFrame(plot_rows)
+    # Excel 导出中的 Grouped comparison 工作表使用当前交互式比较结果。
+    group_df = plot_df.copy()
+    st.session_state["comparison_export_df"] = plot_df.copy()
+
+    # 根据当前测量方式设置纵轴单位。
+    if parameter == "PLA / Cluster":
+        y_unit = "count"
+    elif measure == "Concentration":
+        y_unit = UNITS[f"{parameter} concentration"]
+    elif measure == "Fraction (%)":
+        y_unit = "%"
+    else:
+        y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
+
+    chart_style = st.radio(
+        "Chart type / 图表类型",
+        ["Grouped bars / 分组柱状图", "Stacked bars / 堆叠柱状图", "100% stacked / 百分比堆叠"],
+        horizontal=True,
+        index=0,
+        key="main_chart_style",
+    )
+
+    if plot_df.empty:
+        st.info(t["sel_info"])
+    else:
+        chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
+        chart_df = plot_df.copy()
+        if chart_style == "100% stacked / 百分比堆叠":
+            totals = chart_df.groupby("Date")["Value"].transform("sum")
+            chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
+            chart_y_unit = "% of selected categories"
+            chart_mode = "stack"
+            if parameter != "PLA / Cluster" and measure == "Concentration":
+                st.warning(
+                    "For concentration data, 100% stacked bars show each category's "
+                    "share of the sum of displayed concentrations; this is a visual "
+                    "relative comparison, not a physical composition percentage."
+                )
+        else:
+            chart_y_unit = y_unit
+            chart_mode = "group" if chart_style == "Grouped bars / 分组柱状图" else "stack"
+
+        fig = px.bar(
+            chart_df, x="Date", y="Value", color=category_name,
+            barmode=chart_mode,
+            category_orders={"Date": [d[5:] for d in DATES]},
+            title=chart_title
+        )
+        fig.update_layout(
+            height=540,
+            xaxis_title="Experimental date",
+            yaxis_title=chart_y_unit,
+            hovermode="x unified",
+            legend_title="Fraction" if category_name == "Layer" else "Group",
+            bargap=0.18,
+            margin=dict(l=20, r=20, t=65, b=30),
+        )
+        fig.update_traces(marker_line_width=0)
+        if chart_style == "100% stacked / 百分比堆叠":
+            fig.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
+        st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+
+        st.markdown(t["sel_vals"])
+        pivot = plot_df.pivot(index="Date", columns=category_name, values="Value")
+        pivot = pivot.reindex([d[5:] for d in selected_dates])
+        st.dataframe(pivot, use_container_width=True)
 
 # -----------------------------
 # 自动分析，下面这些结论都是代码现算的，不是写死的
 # -----------------------------
-st.divider()
-st.header(t["sec3"])
-st.caption(t["sec3_cap"])
+if page == t["sec3"]:
+    st.header(t["sec3"])
+    st.caption(t["sec3_cap"])
 
 insights = []
 
@@ -713,7 +728,8 @@ insights.append(t["i_comp"].format(
     rbc=rbc_bc2.mean(), wbc=wbc_bc2.mean(),
 ))
 
-st.markdown("\n".join(f"- {s}" for s in insights))
+if page == t["sec3"]:
+    st.markdown("\n".join(f"- {s}" for s in insights))
 
 # 结构化统计报告：按参数和分层计算均值、极值、标准差、CV
 summary_rows = []
@@ -759,122 +775,127 @@ for li, layer in enumerate(LAYERS):
                      "Available observations": int(np.isfinite(vals).sum())})
 pla_summary_df = pd.DataFrame(pla_rows)
 
-st.subheader("Statistical summary report")
-st.caption("Descriptive statistics are calculated from available observations only. Missing values are excluded, not converted to zero.")
-st.dataframe(summary_df, use_container_width=True, hide_index=True)
-st.markdown("**Mean layer distribution (%)**")
-st.dataframe(proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)"), use_container_width=True)
-st.markdown("**Highest mean-share layer (descriptive enrichment indicator)**")
-st.dataframe(enrichment_df, use_container_width=True, hide_index=True)
-st.markdown("**PLA / Cluster count by layer**")
-st.dataframe(pla_summary_df, use_container_width=True, hide_index=True)
+if page == t["sec3"]:
+    st.subheader("Statistical summary report")
+    st.caption("Descriptive statistics are calculated from available observations only. Missing values are excluded, not converted to zero.")
+    st.dataframe(summary_df, use_container_width=True, hide_index=True)
+    st.markdown("**Mean layer distribution (%)**")
+    st.dataframe(proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)"), use_container_width=True)
+    st.markdown("**Highest mean-share layer (descriptive enrichment indicator)**")
+    st.dataframe(enrichment_df, use_container_width=True, hide_index=True)
+    st.markdown("**PLA / Cluster count by layer**")
+    st.dataframe(pla_summary_df, use_container_width=True, hide_index=True)
 
 # -----------------------------
 # 数据表和下载
 # -----------------------------
-st.divider()
-st.header(t["sec4"])
-with st.expander(t["exp_all"], expanded=False):
-    st.dataframe(df, use_container_width=True, hide_index=True)
+if page == t["sec4"]:
+    st.divider()
+    st.header(t["sec4"])
+    with st.expander(t["exp_all"], expanded=False):
+        st.dataframe(df, use_container_width=True, hide_index=True)
 
-csv_all = df.to_csv(index=False).encode("utf-8-sig")
-st.download_button(
-    t["dl_all"],
-    data=csv_all,
-    file_name="dbCBC_seven_day_cell_fraction_data.csv",
-    mime="text/csv"
-)
-
-if not plot_df.empty:
-    csv_filtered = plot_df.to_csv(index=False).encode("utf-8-sig")
+    csv_all = df.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
-        t["dl_cur"],
-        data=csv_filtered,
-        file_name="dbCBC_selected_comparison.csv",
+        t["dl_all"],
+        data=csv_all,
+        file_name="dbCBC_seven_day_cell_fraction_data.csv",
         mime="text/csv"
     )
 
-# Excel 工作簿：原始分层数据、统计摘要、分布比例、PLA 计数、分组结果
-# 如果部署环境暂时没有 openpyxl，不让整个网页崩溃；安装依赖并重新部署后即可启用 Excel 下载。
-try:
-    excel_buffer = io.BytesIO()
-    with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-        df.to_excel(writer, sheet_name="Layer-level data", index=False)
-        summary_df.to_excel(writer, sheet_name="Statistics", index=False)
-        proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
-        enrichment_df.to_excel(writer, sheet_name="Highest mean share", index=False)
-        pla_summary_df.to_excel(writer, sheet_name="PLA cluster count", index=False)
-        group_df.to_excel(writer, sheet_name="Grouped comparison", index=False)
-        pd.DataFrame({"Date": DATES, **DAILY_TOTALS, "PLA / Cluster": pla_daily_total}).to_excel(
-            writer, sheet_name="Daily totals", index=False
+    plot_df = st.session_state.get("comparison_export_df", pd.DataFrame(columns=["Date", "Layer", "Value"]))
+    group_df = plot_df.copy()
+
+    if not plot_df.empty:
+        csv_filtered = plot_df.to_csv(index=False).encode("utf-8-sig")
+        st.download_button(
+            t["dl_cur"],
+            data=csv_filtered,
+            file_name="dbCBC_selected_comparison.csv",
+            mime="text/csv"
         )
-    excel_buffer.seek(0)
-    st.download_button(
-        "⬇ Download complete dbCBC report (Excel)",
-        data=excel_buffer.getvalue(),
-        file_name="dbCBC_analysis_report.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    )
-except (ImportError, ModuleNotFoundError):
-    st.warning(
-        "Excel export is temporarily unavailable because openpyxl is not installed. "
-        "Add 'openpyxl>=3.1.5' to requirements.txt in the app's repository root, "
-        "then reboot/redeploy the Streamlit app. Other dashboard functions remain available."
-    )
 
-# PDF 汇总报告；若部署环境未安装 reportlab，提示安装方式而不影响网页其他功能
-try:
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import getSampleStyleSheet
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    pdf_buffer = io.BytesIO()
-    doc = SimpleDocTemplate(pdf_buffer, pagesize=landscape(A4), rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28)
-    styles = getSampleStyleSheet()
-    story = [Paragraph("dbCBC Analysis Report", styles["Title"]),
-             Paragraph("Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", styles["Normal"]),
-             Spacer(1, 12), Paragraph("Daily total counts", styles["Heading2"])]
-    daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)", "PLA / Cluster"]]
-    for i, date in enumerate(DATES):
-        daily_table_data.append([date, f"{DAILY_TOTALS['PLT'][i]:,.0f}", f"{DAILY_TOTALS['RBC'][i]:,.1f}",
-                                 f"{DAILY_TOTALS['WBC'][i]:,.1f}", str(pla_daily_total[i])])
-    daily_table = Table(daily_table_data, repeatRows=1)
-    daily_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                     ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
-                                     ("PADDING", (0, 0), (-1, -1), 6)]))
-    story += [daily_table, Spacer(1, 14), Paragraph("Descriptive statistics", styles["Heading2"])]
-    pdf_table_data = [["Parameter", "Measurement", "Layer", "N", "Mean", "Min", "Max", "SD", "CV (%)"]]
-    for _, row in summary_df.iterrows():
-        pdf_table_data.append([row["Parameter"], row["Measurement"], row["Layer"], str(row["N available"]),
-                               f"{row['Mean']:.3g}", f"{row['Minimum']:.3g}", f"{row['Maximum']:.3g}",
-                               "NA" if pd.isna(row["SD"]) else f"{row['SD']:.3g}",
-                               "NA" if pd.isna(row["CV (%)"]) else f"{row['CV (%)']:.1f}"])
-    stats_table = Table(pdf_table_data, repeatRows=1)
-    stats_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                     ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
-                                     ("FONTSIZE", (0, 0), (-1, -1), 7), ("PADDING", (0, 0), (-1, -1), 4)]))
-    story.append(stats_table)
-    story += [Spacer(1, 12), Paragraph("Mean layer distribution (%)", styles["Heading2"])]
-    prop_pivot = proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)").reset_index()
-    prop_data = [list(prop_pivot.columns)] + [[row[c] if c == "Layer" else f"{row[c]:.2f}" for c in prop_pivot.columns] for _, row in prop_pivot.iterrows()]
-    prop_table = Table(prop_data, repeatRows=1)
-    prop_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                    ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5)]))
-    story.append(prop_table)
-    story += [Spacer(1, 10), Paragraph("Highest mean-share layer", styles["Heading2"])]
-    enrich_data = [list(enrichment_df.columns)] + [[row[c] if c != "Mean fraction (%)" else f"{row[c]:.2f}" for c in enrichment_df.columns] for _, row in enrichment_df.iterrows()]
-    enrich_table = Table(enrich_data, repeatRows=1)
-    enrich_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                      ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5)]))
-    story.append(enrich_table)
-    doc.build(story)
-    pdf_buffer.seek(0)
-    st.download_button("⬇ Download dbCBC summary (PDF)", data=pdf_buffer.getvalue(),
-                       file_name="dbCBC_analysis_summary.pdf", mime="application/pdf")
-except ImportError:
-    st.info("PDF export requires reportlab. Add `reportlab` to requirements.txt and redeploy to enable PDF downloads.")
+    # Excel 工作簿：原始分层数据、统计摘要、分布比例、PLA 计数、分组结果
+    # 如果部署环境暂时没有 openpyxl，不让整个网页崩溃；安装依赖并重新部署后即可启用 Excel 下载。
+    try:
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+            df.to_excel(writer, sheet_name="Layer-level data", index=False)
+            summary_df.to_excel(writer, sheet_name="Statistics", index=False)
+            proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
+            enrichment_df.to_excel(writer, sheet_name="Highest mean share", index=False)
+            pla_summary_df.to_excel(writer, sheet_name="PLA cluster count", index=False)
+            group_df.to_excel(writer, sheet_name="Grouped comparison", index=False)
+            pd.DataFrame({"Date": DATES, **DAILY_TOTALS, "PLA / Cluster": pla_daily_total}).to_excel(
+                writer, sheet_name="Daily totals", index=False
+            )
+        excel_buffer.seek(0)
+        st.download_button(
+            "⬇ Download complete dbCBC report (Excel)",
+            data=excel_buffer.getvalue(),
+            file_name="dbCBC_analysis_report.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    except (ImportError, ModuleNotFoundError):
+        st.warning(
+            "Excel export is temporarily unavailable because openpyxl is not installed. "
+            "Add 'openpyxl>=3.1.5' to requirements.txt in the app's repository root, "
+            "then reboot/redeploy the Streamlit app. Other dashboard functions remain available."
+        )
 
-with st.expander(t["notes"]):
-    st.markdown(t["notes_body"])
+    # PDF 汇总报告；若部署环境未安装 reportlab，提示安装方式而不影响网页其他功能
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+        pdf_buffer = io.BytesIO()
+        doc = SimpleDocTemplate(pdf_buffer, pagesize=landscape(A4), rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28)
+        styles = getSampleStyleSheet()
+        story = [Paragraph("dbCBC Analysis Report", styles["Title"]),
+                 Paragraph("Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", styles["Normal"]),
+                 Spacer(1, 12), Paragraph("Daily total counts", styles["Heading2"])]
+        daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)", "PLA / Cluster"]]
+        for i, date in enumerate(DATES):
+            daily_table_data.append([date, f"{DAILY_TOTALS['PLT'][i]:,.0f}", f"{DAILY_TOTALS['RBC'][i]:,.1f}",
+                                     f"{DAILY_TOTALS['WBC'][i]:,.1f}", str(pla_daily_total[i])])
+        daily_table = Table(daily_table_data, repeatRows=1)
+        daily_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+                                         ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+                                         ("PADDING", (0, 0), (-1, -1), 6)]))
+        story += [daily_table, Spacer(1, 14), Paragraph("Descriptive statistics", styles["Heading2"])]
+        pdf_table_data = [["Parameter", "Measurement", "Layer", "N", "Mean", "Min", "Max", "SD", "CV (%)"]]
+        for _, row in summary_df.iterrows():
+            pdf_table_data.append([row["Parameter"], row["Measurement"], row["Layer"], str(row["N available"]),
+                                   f"{row['Mean']:.3g}", f"{row['Minimum']:.3g}", f"{row['Maximum']:.3g}",
+                                   "NA" if pd.isna(row["SD"]) else f"{row['SD']:.3g}",
+                                   "NA" if pd.isna(row["CV (%)"]) else f"{row['CV (%)']:.1f}"])
+        stats_table = Table(pdf_table_data, repeatRows=1)
+        stats_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+                                         ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
+                                         ("FONTSIZE", (0, 0), (-1, -1), 7), ("PADDING", (0, 0), (-1, -1), 4)]))
+        story.append(stats_table)
+        story += [Spacer(1, 12), Paragraph("Mean layer distribution (%)", styles["Heading2"])]
+        prop_pivot = proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)").reset_index()
+        prop_data = [list(prop_pivot.columns)] + [[row[c] if c == "Layer" else f"{row[c]:.2f}" for c in prop_pivot.columns] for _, row in prop_pivot.iterrows()]
+        prop_table = Table(prop_data, repeatRows=1)
+        prop_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+                                        ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5)]))
+        story.append(prop_table)
+        story += [Spacer(1, 10), Paragraph("Highest mean-share layer", styles["Heading2"])]
+        enrich_data = [list(enrichment_df.columns)] + [[row[c] if c != "Mean fraction (%)" else f"{row[c]:.2f}" for c in enrichment_df.columns] for _, row in enrichment_df.iterrows()]
+        enrich_table = Table(enrich_data, repeatRows=1)
+        enrich_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+                                          ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5)]))
+        story.append(enrich_table)
+        doc.build(story)
+        pdf_buffer.seek(0)
+        st.download_button("⬇ Download dbCBC summary (PDF)", data=pdf_buffer.getvalue(),
+                           file_name="dbCBC_analysis_summary.pdf", mime="application/pdf")
+    except ImportError:
+        st.info("PDF export requires reportlab. Add `reportlab` to requirements.txt and redeploy to enable PDF downloads.")
 
-# 已移除页面底部的技术栈说明文字
+    with st.expander(t["notes"]):
+        st.markdown(t["notes_body"])
+
+    # 已移除页面底部的技术栈说明文字
