@@ -205,6 +205,13 @@ T = {
         "legend_group": "Group",
         "chart_pct_warn": "For concentration data, 100% stacked bars show each category's share of the sum of displayed concentrations; this is a visual relative comparison, not a physical composition percentage.",
         "nav_title": "Navigation",
+
+        "stat_report_title": "📋 Statistical summary report",
+        "stat_report_cap": "Descriptive statistics are calculated from available observations only. Missing values are excluded, not converted to zero.",
+        "stat_desc": "**Descriptive statistics**",
+        "stat_mean_dist": "**Mean layer distribution (%)**",
+        "stat_highest": "**Highest mean-share layer (descriptive enrichment indicator)**",
+        "stat_pla": "**PLA / Cluster count by layer**",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -289,6 +296,13 @@ T = {
         "legend_group": "グループ",
         "chart_pct_warn": "濃度データの場合、100% 積み上げ棒グラフは表示中の各カテゴリの濃度合計に対する割合を示します。これは視覚的な相対比較であり、物理的な組成比ではありません。",
         "nav_title": "ナビゲーション",
+
+        "stat_report_title": "📋 統計サマリーレポート",
+        "stat_report_cap": "記述統計は利用可能な観測値のみから計算しています。欠測値は除外され、0 には変換されません。",
+        "stat_desc": "**記述統計**",
+        "stat_mean_dist": "**層ごとの平均分布 (%)**",
+        "stat_highest": "**平均シェアが最大の層（記述的な濃縮指標）**",
+        "stat_pla": "**層ごとの PLA / クラスター数**",
     },
 }
 
@@ -901,7 +915,7 @@ insights.append(t["i_comp"].format(rbc=rbc_bc2.mean(), wbc=wbc_bc2.mean()))
 
 st.markdown("\n".join(f"- {s}" for s in insights))
 
-# 结构化统计
+# 结构化统计（供折叠表格和导出使用）
 summary_rows = []
 for cell in ["PLT", "RBC", "WBC"]:
     for metric_suffix, metric_label in [("concentration", "Concentration"), ("fraction (%)", "Fraction (%)")]:
@@ -945,15 +959,17 @@ for li, layer in enumerate(LAYERS):
                      "Available observations": int(np.isfinite(vals).sum())})
 pla_summary_df = pd.DataFrame(pla_rows)
 
-st.subheader("Statistical summary report")
-st.caption("Descriptive statistics are calculated from available observations only. Missing values are excluded, not converted to zero.")
-st.dataframe(summary_df, use_container_width=True, hide_index=True)
-st.markdown("**Mean layer distribution (%)**")
-st.dataframe(proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)"), use_container_width=True)
-st.markdown("**Highest mean-share layer (descriptive enrichment indicator)**")
-st.dataframe(enrichment_df, use_container_width=True, hide_index=True)
-st.markdown("**PLA / Cluster count by layer**")
-st.dataframe(pla_summary_df, use_container_width=True, hide_index=True)
+# 折叠展示四个统计表格
+with st.expander(t["stat_report_title"], expanded=False):
+    st.caption(t["stat_report_cap"])
+    st.markdown(t["stat_desc"])
+    st.dataframe(summary_df, use_container_width=True, hide_index=True)
+    st.markdown(t["stat_mean_dist"])
+    st.dataframe(proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)"), use_container_width=True)
+    st.markdown(t["stat_highest"])
+    st.dataframe(enrichment_df, use_container_width=True, hide_index=True)
+    st.markdown(t["stat_pla"])
+    st.dataframe(pla_summary_df, use_container_width=True, hide_index=True)
 
 # =========================================================
 # Section 4 · Data table and export
