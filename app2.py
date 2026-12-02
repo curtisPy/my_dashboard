@@ -311,7 +311,8 @@ with st.sidebar:
     nav_html += "</div>"
     st.markdown(nav_html, unsafe_allow_html=True)
 
-    # 隐形组件：只负责注入 JS（滚动高亮 + 点击平滑跳转）
+    # 隐形组件：负责滚动高亮 + 点击平滑跳转
+    # 关键修复：检测滚动容器是否已经到底，若到底则强制最后一项高亮
     components.html(
         """
         <script>
@@ -322,6 +323,76 @@ with st.sidebar:
 
             var links = doc.querySelectorAll('.db-nav-link');
             if (!links.length) return false;
+
+            // 从某个 section 锚点往上找真正负责滚动的祖先容器
+            function findScrollContainer(startEl) {
+              var node = startEl ? startEl.parentElement : null;
+              while (node && node !== doc.body && node !== doc.documentElement) {
+                var style = win.getComputedStyle(node);
+                var oy = style.overflowY;
+                if ((oy === 'auto' || oy === 'scroll') &&
+                    node.scrollHeight > node.clientHeight + 1) {
+                  return node;
+                }
+                node = node.parentElement;
+              }
+              return null;
+            }
+
+            function getScrollInfo() {
+              var anchor = doc.getElementById('section-1');
+              var container = findScrollContainer(anchor);
+              if (container) {
+                return {
+                  scrollTop: container.scrollTop,
+                  clientHeight: container.clientHeight,
+                  scrollHeight: container.scrollHeight,
+                  container: container
+                };
+              }
+              var se = doc.scrollingElement || doc.documentElement;
+              return {
+                scrollTop: win.pageYOffset || se.scrollTop || 0,
+                clientHeight: win.innerHeight || 800,
+                scrollHeight: Math.max(doc.body.scrollHeight, se.scrollHeight || 0),
+                container: null
+              };
+            }
+
+            function updateActive() {
+              var ls = Array.from(doc.querySelectorAll('.db-nav-link'));
+              var items = ls.map(function(l) {
+                return { link: l, el: doc.getElementById(l.getAttribute('data-target')) };
+              }).filter(function(x) { return x.el; });
+              if (!items.length) return;
+
+              var info = getScrollInfo();
+              // 到底（留 4px 容差），强制高亮最后一块
+              var atBottom = (info.scrollTop + info.clientHeight) >= (info.scrollHeight - 4);
+
+              var best;
+              if (atBottom) {
+                best = items[items.length - 1];
+              } else {
+                // 参考线相对于滚动容器的可视区域，而不是 window
+                var containerTop = info.container
+                  ? info.container.getBoundingClientRect().top
+                  : 0;
+                var refLineAbs = containerTop + info.clientHeight * 0.25;
+
+                best = items[0];
+                for (var i = 0; i < items.length; i++) {
+                  var rect = items[i].el.getBoundingClientRect();
+                  if (rect.top <= refLineAbs) best = items[i];
+                }
+              }
+
+              items.forEach(function(x) {
+                if (x === best) x.link.classList.add('db-active');
+                else x.link.classList.remove('db-active');
+              });
+            }
+            win.__dbNavUpdateActive = updateActive;
 
             // 点击平滑跳转（事件委托，只绑一次）
             if (!doc.__dbNavClickBound) {
@@ -338,29 +409,7 @@ with st.sidebar:
               doc.__dbNavClickBound = true;
             }
 
-            // 滚动时计算当前区块并高亮
-            function updateActive() {
-              var ls = Array.from(doc.querySelectorAll('.db-nav-link'));
-              var items = ls.map(function(l) {
-                return { link: l, el: doc.getElementById(l.getAttribute('data-target')) };
-              }).filter(function(x) { return x.el; });
-              if (!items.length) return;
-
-              // 参考线：视口顶部向下 25%
-              var refLine = (win.innerHeight || 800) * 0.25;
-              var best = items[0];
-              for (var i = 0; i < items.length; i++) {
-                var rect = items[i].el.getBoundingClientRect();
-                if (rect.top <= refLine) best = items[i];
-              }
-              items.forEach(function(x) {
-                if (x === best) x.link.classList.add('db-active');
-                else x.link.classList.remove('db-active');
-              });
-            }
-            win.__dbNavUpdateActive = updateActive;
-
-            // scroll / resize 只绑一次（capture 捕获所有滚动容器）
+            // 滚动 / resize 只绑一次（capture 捕获所有滚动容器）
             if (!win.__dbNavScrollBound) {
               doc.addEventListener('scroll', function() {
                 if (win.__dbNavUpdateActive) win.__dbNavUpdateActive();
