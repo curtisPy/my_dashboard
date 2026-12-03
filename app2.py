@@ -111,21 +111,21 @@ UNITS = {
 # -----------------------------
 SAMPLE_INFO = {
     "sample_id": "WZQ",
-    "age": "63",          # 1963 年生，2026 年实验
-    "sex_key": "male",    # 男
+    "age": "63",
+    "sex_key": "male",
     "hct": "40%",
     "received_datetime": "2026-11-17 10:10",
 }
 
 RARE_CELL_DATA = {
     "PLAs": [
-        [0, 0, 0, 1, 0, 0, 0, 0],  # 11-17
-        [0, 0, 0, 3, 0, 0, 0, 0],  # 11-24
+        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
         [0, 0, 0, 2, 0, 0, 0, 0],  # 11-25: PLAs = 2，全部在 Buffycoat 2
-        [0, 0, 0, 0, 2, 0, 0, 0],  # 11-27
-        [0, 0, 0, 5, 0, 0, 0, 0],  # 11-28
-        [0, 0, 0, 4, 0, 0, 0, 0],  # 11-29
-        [0, 0, 0, 3, 0, 0, 0, 0],  # 11-30
+        [0, 0, 0, 0, 2, 0, 0, 0],
+        [0, 0, 0, 5, 0, 0, 0, 0],
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
     ],
     "Microemboli": [
         [0, 0, 0, 4, 0, 0, 0, 0],
@@ -168,6 +168,7 @@ T = {
         "kpi_day_help": "These KPI cards show data from day 7 of 7 (30 Nov), the latest experiment day.",
         "sec1": "1. Complete data overview",
         "sec1_cap": "Each heatmap shows all seven dates × eight fractions. Hover over a cell to inspect its value.",
+        "routine_title": "Routine cell analysis",
         "heat_plt_conc": "PLT concentration (×10³/μL)",
         "heat_plt_frac": "PLT fraction of total (%)",
         "heat_rbc_conc": "RBC concentration (×10⁶/μL)",
@@ -209,19 +210,12 @@ T = {
         "exp_all": "Show all seven days × eight fractions",
         "dl_all": "⬇ Download complete layer-level dataset (CSV)",
         "dl_cur": "⬇ Download current comparison (CSV)",
-        "notes": "Data notes and interpretation",
+        "notes": "Data notes",
         "notes_body": (
             "- Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.\n"
             "- Explicit `Not detected` entries are represented as zero.\n"
             "- ND / Not detected and all unspecified rare-cell or PLT Aggregate entries are recorded as 0.\n"
-            "- **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).\n"
-            "\n"
-            "**Interpretation (descriptive)**\n"
-            "- Platelets are concentrated mainly in Buffycoat 2 and Buffycoat 3. Over the 7 days, the platelet share in Buffycoat 2 decreased while Buffycoat 3 increased, suggesting a downward shift of the platelet layer.\n"
-            "- Red cells are almost entirely in RBC 1 and RBC 2; the RBC daily totals are stable (CV ≈ 2%).\n"
-            "- White cells are enriched in Buffycoat 2 and Buffycoat 3.\n"
-            "- Buffycoat 2 still contains a noticeable RBC concentration, indicating residual red-cell carry-over.\n"
-            "- PLAs and Microemboli were detected almost exclusively in Buffycoat 2 and Buffycoat 3."
+            "- **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells)."
         ),
         "footer": "dbCBC · Built with Python, Streamlit and Plotly",
 
@@ -272,6 +266,7 @@ T = {
         "kpi_day_help": "この KPI カードは 7 日中 7 日目（11/30）の最新実験日のデータを表示しています。",
         "sec1": "1. データ全体の概要",
         "sec1_cap": "各ヒートマップは 7 日 × 8 分画のすべてを表示します。セルにカーソルを合わせると値を確認できます。",
+        "routine_title": "通常細胞分析",
         "heat_plt_conc": "PLT 濃度 (×10³/μL)",
         "heat_plt_frac": "PLT 割合 (%)",
         "heat_rbc_conc": "RBC 濃度 (×10⁶/μL)",
@@ -313,19 +308,12 @@ T = {
         "exp_all": "7 日 × 8 分画のすべてを表示",
         "dl_all": "⬇ 層ごとのデータセット全体をダウンロード (CSV)",
         "dl_cur": "⬇ 現在の比較をダウンロード (CSV)",
-        "notes": "データの注意点と解釈",
+        "notes": "データの注意点",
         "notes_body": (
             "- 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。\n"
             "- 明示的な `Not detected` は 0 として扱っています。\n"
             "- ND / Not detected および特に指定のない希少細胞・PLT Aggregates の結果は 0 として記録しています。\n"
-            "- **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。\n"
-            "\n"
-            "**解釈（記述的）**\n"
-            "- 血小板は主に Buffycoat 2 と Buffycoat 3 に分布しています。7日間で Buffycoat 2 の血小板割合は低下し、Buffycoat 3 は上昇したため、血小板層が下方へ移動している可能性があります。\n"
-            "- 赤血球はほぼすべて RBC 1 と RBC 2 に存在し、RBC の日別総量は安定しています（CV 約 2%）。\n"
-            "- 白血球は Buffycoat 2 と Buffycoat 3 に富んでいます。\n"
-            "- Buffycoat 2 には依然として一定濃度の赤血球が検出され、赤血球の残存混入が示唆されます。\n"
-            "- PLAs と Microemboli はほぼ Buffycoat 2 と Buffycoat 3 のみで検出されました。"
+            "- **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。"
         ),
         "footer": "dbCBC · 細胞分画解析ダッシュボード · Python・Streamlit・Plotly で構築",
 
@@ -376,6 +364,7 @@ T = {
         'kpi_day_help': '当前 KPI 卡片显示第 7 次（共 7 次）实验，即最新实验日期 11 月 30 日。',
         'sec1': '1. 完整数据概览',
         'sec1_cap': '每张热图展示全部 7 个日期 × 8 个分层。将鼠标悬停在单元格上可查看具体数值。',
+        'routine_title': '常规细胞分析',
         'heat_plt_conc': 'PLT 浓度 (×10³/μL)',
         'heat_plt_frac': 'PLT 总量占比 (%)',
         'heat_rbc_conc': 'RBC 浓度 (×10⁶/μL)',
@@ -417,19 +406,12 @@ T = {
         'exp_all': '展开全部 7 天 × 8 个分层的数据',
         'dl_all': '⬇ 下载完整分层数据集 (CSV)',
         'dl_cur': '⬇ 下载当前比较结果 (CSV)',
-        'notes': '数据说明与结果解读',
+        'notes': '数据说明',
         'notes_body': (
             "- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n"
             "- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n"
             "- ND / Not detected 及未特别说明的稀有细胞、PLT Aggregates 结果均按 0 记录。\n"
-            "- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。\n"
-            "\n"
-            "**结果解读（描述性）**\n"
-            "- 血小板主要分布在 Buffycoat 2 和 Buffycoat 3。7 天内 Buffycoat 2 的血小板占比下降，Buffycoat 3 上升，提示血小板层存在向下漂移。\n"
-            "- 红细胞几乎全部位于 RBC 1 和 RBC 2；RBC 每日总量较稳定（CV 约 2%）。\n"
-            "- 白细胞主要富集在 Buffycoat 2 和 Buffycoat 3。\n"
-            "- Buffycoat 2 中仍可检出一定浓度的红细胞，提示存在残留红细胞带入。\n"
-            "- PLAs 和 Microemboli 几乎只在 Buffycoat 2 和 Buffycoat 3 中检出。"
+            "- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。"
         ),
         'footer': 'dbCBC · 细胞分层分析 · Powered by Python, Streamlit & Plotly',
         'grouping_mode': '分组模式',
@@ -690,6 +672,8 @@ k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
 k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
 k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
 
+# ---------- 常规细胞分析 ----------
+st.markdown(f"### 🧫 {t['routine_title']}")
 st.caption(t["sec1_cap"])
 
 heatmap_specs = [
@@ -757,9 +741,7 @@ for col, (cell, vals, color, title) in zip(total_cols, total_specs):
                       height=280, margin=dict(l=15, r=15, t=55, b=25))
     col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-# =========================================================
-# Rare cell analysis & other findings
-# =========================================================
+# ---------- 稀有细胞分析与其他发现 ----------
 rare_title = {
     "en": "Rare cell analysis & other findings",
     "zh": "稀有细胞分析与其他发现",
@@ -1067,7 +1049,6 @@ else:
         chart_y_unit = y_unit
         chart_mode = "group" if chart_style == t["chart_grouped"] else "stack"
 
-    # 堆叠图：trace 反序（底部→顶部 = 反序），图例反序后恢复为正向
     if chart_style in [t["chart_stacked"], t["chart_pct"]]:
         plot_category_orders = {
             "Date": [d[5:] for d in DATES],
@@ -1271,7 +1252,7 @@ try:
     excel_buffer = io.BytesIO()
     with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
         df.to_excel(writer, sheet_name="Layer-level data", index=False)
-        pd.DataFrame([{k: v for k, v in SAMPLE_INFO.items() if k != "sex_key"}])\
+        pd.DataFrame([{k: v for k, v in SAMPLE_INFO.items() if k != "sex_key"}]) \
             .to_excel(writer, sheet_name="Sample information", index=False)
         summary_df.to_excel(writer, sheet_name="Statistics", index=False)
         proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
