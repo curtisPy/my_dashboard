@@ -248,6 +248,7 @@ T = {
         "legend_rare_series": "Rare type · Fraction",
         "count_unit": "Count",
         "rare_caption": "Each color represents a rare-cell type · fraction combination. Only non-zero counts are shown, so empty fraction/date cells are omitted from the legend.",
+        "rare_split_by_fraction": "Split by fraction (show each selected fraction separately)",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -339,6 +340,7 @@ T = {
         "legend_rare_series": "希少細胞の種類 · 分画",
         "count_unit": "件数",
         "rare_caption": "各色は「希少細胞の種類 · 分画」の組み合わせを表します。0 件のセルは凡例から除外されます。",
+        "rare_split_by_fraction": "分画ごとに分割（選択した各層を個別に表示）",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -425,6 +427,7 @@ T = {
         'legend_rare_series': '稀有细胞类型 · 分层',
         'count_unit': '计数',
         'rare_caption': '每种颜色代表一个“稀有细胞类型 · 分层”组合；仅显示非零计数，为 0 的分层/日期不会出现在图例中。',
+        'rare_split_by_fraction': '按分层细分（分别显示所选各层）',
     },
 }
 
@@ -617,7 +620,7 @@ h2,h3 { color:var(--ink); letter-spacing:-.02em; }
 .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] { background:#245F7A; border-color:#245F7A; }
 [data-testid="stDataFrame"], [data-testid="stTable"] { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
 [data-testid="stExpander"] { background:#FFFFFF; border:1px solid var(--line); border-radius:10px; }
-[data-testid="stSelectbox"] label, [data-testid="stMultiSelect"] label, [data-testid="stRadio"] label { color:#34445A; font-weight:600; }
+[data-testid="stSelectbox"] label, [data-testid="stMultiSelect"] label, [data-testid="stRadio"] label, [data-testid="stCheckbox"] label { color:#34445A; font-weight:600; }
 hr { border-color:var(--line); }
 [data-testid="stAppDeployButton"] { display:none !important; }
 header a[href*="github.com"] { display:none !important; }
@@ -885,6 +888,9 @@ if is_rare:
         selected_rare_layers = st.multiselect(
             t["layers"], LAYERS, default=LAYERS, key="rare_layers"
         )
+    split_by_fraction = st.checkbox(
+        t["rare_split_by_fraction"], value=True, key="rare_split_by_fraction_toggle"
+    )
     st.caption(t["rare_caption"])
 
     # 按 LAYERS 自然顺序排列，避免图表 x 轴顺序受选择顺序影响
@@ -897,18 +903,28 @@ if is_rare:
     category_orders = {"Date": [d[5:] for d in DATES]}
     y_unit = t["count_unit"]
 
-    # 只保留非零组合：颜色 = "稀有类型 · 分层"，直接展示层信息
     plot_rows = []
     for date in selected_dates:
         di = DATES.index(date)
         for rare_name in selected_rare:
             matrix = get_rare_matrix(rare_name)
-            for li in rare_layer_indices:
-                value = float(matrix[di][li])
+            if split_by_fraction:
+                # 细分：每种稀有类型 × 每个选中分层 各占一个 series
+                for li in rare_layer_indices:
+                    value = float(matrix[di][li])
+                    if value > 0:
+                        plot_rows.append({
+                            "Date": date[5:],
+                            "Series": f"{rare_name} · {LAYERS[li]}",
+                            "Value": value,
+                        })
+            else:
+                # 不细分：每种稀有类型一个 series，值为所选分层加总
+                value = float(sum(matrix[di][i] for i in rare_layer_indices))
                 if value > 0:
                     plot_rows.append({
                         "Date": date[5:],
-                        "Series": f"{rare_name} · {LAYERS[li]}",
+                        "Series": rare_name,
                         "Value": value,
                     })
     plot_df = pd.DataFrame(plot_rows, columns=["Date", "Series", "Value"])
