@@ -110,9 +110,6 @@ UNITS = {
 
 # -----------------------------
 # 新增字段：样本信息、稀有细胞与其他发现
-# Rare Cells / Other 数据按用户提供的实验记录填写；未提及的项目/分层均为 0。
-# 每个矩阵均为 7 个日期 × 8 个分层；ND / Not detected 统一使用 0。
-# 当前稀有细胞/其他项目仅包括 PLAs、Microemboli、CTC/CTM、PLT Aggregates。
 # -----------------------------
 SAMPLE_INFO = {
     "sample_id": "WZQ",
@@ -123,39 +120,36 @@ SAMPLE_INFO = {
 }
 
 RARE_CELL_DATA = {
-    # Matrix order: 7 dates × 8 fractions
-    # Dates: 17, 24, 25, 27, 28, 29, 30 Nov 2026
-    # Fractions: Plasma 1, Plasma 2, Buffycoat 1–4, RBC 1–2
     "PLAs": [
-        [0, 0, 0, 1, 0, 0, 0, 0],  # Nov 17: Buffycoat 2 = 1
-        [0, 0, 0, 3, 0, 0, 0, 0],  # Nov 24: Buffycoat 2 = 3
-        [0, 0, 0, 3, 0, 0, 0, 0],  # Nov 25: Buffycoat 2 = 3
-        [0, 0, 0, 0, 2, 0, 0, 0],  # Nov 27: Buffycoat 3 = 2
-        [0, 0, 0, 5, 0, 0, 0, 0],  # Nov 28: Buffycoat 2 = 5
-        [0, 0, 0, 4, 0, 0, 0, 0],  # Nov 29: Buffycoat 2 = 4
-        [0, 0, 0, 3, 0, 0, 0, 0],  # Nov 30: Buffycoat 2 = 3
+        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
+        [0, 0, 0, 0, 2, 0, 0, 0],
+        [0, 0, 0, 5, 0, 0, 0, 0],
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
     ],
     "Microemboli": [
-        [0, 0, 0, 4, 0, 0, 0, 0],  # Nov 17: Buffycoat 2 = 4
-        [0, 0, 0, 0, 4, 0, 0, 0],  # Nov 24: Buffycoat 3 = 4
-        [0, 0, 0, 3, 1, 0, 0, 0],  # Nov 25: Buffycoat 2 = 3, Buffycoat 3 = 1
-        [0, 0, 0, 4, 0, 0, 0, 0],  # Nov 27: Buffycoat 2 = 4
-        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 28: all 0
-        [0, 0, 0, 1, 0, 0, 0, 0],  # Nov 29: Buffycoat 2 = 1
-        [0, 0, 0, 1, 0, 0, 0, 0],  # Nov 30: Buffycoat 2 = 1
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 0, 4, 0, 0, 0],
+        [0, 0, 0, 3, 1, 0, 0, 0],
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0, 0],
     ],
     "CTC/CTM": [[0] * 8 for _ in DATES],
 }
 
 OTHER_DATA = {
     "PLT Aggregates": [
-        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 17: all 0
-        [0, 0, 1, 0, 0, 0, 0, 0],  # Nov 24: Buffycoat 1 = 1
-        [0, 0, 1, 1, 0, 0, 0, 0],  # Nov 25: Buffycoat 1 = 1, Buffycoat 2 = 1
-        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 27: all 0
-        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 28: all 0
-        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 29: all 0
-        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 30: all 0
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 1, 0, 0, 0, 0, 0],
+        [0, 0, 1, 1, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
     ]
 }
 
@@ -248,6 +242,12 @@ T = {
         "stat_desc": "**Descriptive statistics**",
         "stat_mean_dist": "**Mean layer distribution (%)**",
         "stat_highest": "**Highest mean-share layer (descriptive enrichment indicator)**",
+
+        # 新增：稀有细胞比较
+        "rare_param": "Rare cells & Others",
+        "rare_type_label": "Rare cell / other parameter",
+        "legend_rare": "Rare cell / other type",
+        "count_unit": "Count",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -333,6 +333,12 @@ T = {
         "stat_desc": "**記述統計**",
         "stat_mean_dist": "**層ごとの平均分布 (%)**",
         "stat_highest": "**平均シェアが最大の層（記述的な濃縮指標）**",
+
+        # 新增：希少細胞比較
+        "rare_param": "希少細胞・その他",
+        "rare_type_label": "希少細胞・その他の項目",
+        "legend_rare": "希少細胞・その他の種類",
+        "count_unit": "件数",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -413,6 +419,12 @@ T = {
         'stat_desc': '**描述性统计**',
         'stat_mean_dist': '**各分层平均分布比例 (%)**',
         'stat_highest': '**平均占比最高的分层（描述性富集指标）**',
+
+        # 新增：稀有细胞比较
+        'rare_param': '稀有细胞与其他项目',
+        'rare_type_label': '稀有细胞 / 其他项目',
+        'legend_rare': '稀有细胞 / 其他类型',
+        'count_unit': '计数',
     },
 }
 
@@ -435,8 +447,6 @@ with st.sidebar:
     nav_html += "</div>"
     st.markdown(nav_html, unsafe_allow_html=True)
 
-    # 隐形组件：负责滚动高亮 + 点击平滑跳转
-    # 关键修复：检测滚动容器是否已经到底，若到底则强制最后一项高亮
     components.html(
         """
         <script>
@@ -448,7 +458,6 @@ with st.sidebar:
             var links = doc.querySelectorAll('.db-nav-link');
             if (!links.length) return false;
 
-            // 从某个 section 锚点往上找真正负责滚动的祖先容器
             function findScrollContainer(startEl) {
               var node = startEl ? startEl.parentElement : null;
               while (node && node !== doc.body && node !== doc.documentElement) {
@@ -491,14 +500,12 @@ with st.sidebar:
               if (!items.length) return;
 
               var info = getScrollInfo();
-              // 到底（留 4px 容差），强制高亮最后一块
               var atBottom = (info.scrollTop + info.clientHeight) >= (info.scrollHeight - 4);
 
               var best;
               if (atBottom) {
                 best = items[items.length - 1];
               } else {
-                // 参考线相对于滚动容器的可视区域，而不是 window
                 var containerTop = info.container
                   ? info.container.getBoundingClientRect().top
                   : 0;
@@ -518,7 +525,6 @@ with st.sidebar:
             }
             win.__dbNavUpdateActive = updateActive;
 
-            // 点击平滑跳转（事件委托，只绑一次）
             if (!doc.__dbNavClickBound) {
               doc.addEventListener('click', function(e) {
                 var link = (e.target && e.target.closest)
@@ -533,7 +539,6 @@ with st.sidebar:
               doc.__dbNavClickBound = true;
             }
 
-            // 滚动 / resize 只绑一次（capture 捕获所有滚动容器）
             if (!win.__dbNavScrollBound) {
               doc.addEventListener('scroll', function() {
                 if (win.__dbNavUpdateActive) win.__dbNavUpdateActive();
@@ -615,10 +620,8 @@ h2,h3 { color:var(--ink); letter-spacing:-.02em; }
 [data-testid="stExpander"] { background:#FFFFFF; border:1px solid var(--line); border-radius:10px; }
 [data-testid="stSelectbox"] label, [data-testid="stMultiSelect"] label, [data-testid="stRadio"] label { color:#34445A; font-weight:600; }
 hr { border-color:var(--line); }
-/* Hide Streamlit deploy / repository shortcuts */
 [data-testid="stAppDeployButton"] { display:none !important; }
 header a[href*="github.com"] { display:none !important; }
-/* Sidebar section navigation */
 .db-nav { display:flex; flex-direction:column; gap:5px; margin-top:5px; }
 .db-nav-link { display:block; padding:9px 12px; border-radius:7px; color:#526176 !important; text-decoration:none !important; font-size:.88rem; line-height:1.4; border-left:3px solid transparent; transition:all .15s ease; cursor:pointer; }
 .db-nav-link:hover { background:#F3F6F9; color:#1D4660 !important; }
@@ -630,7 +633,6 @@ header a[href*="github.com"] { display:none !important; }
 st.title(t["title"])
 st.caption(t["subtitle"])
 
-# Sample information strip
 sample_labels = {
     "en": ["Sample ID", "Age", "Sex", "Hct", "Received date & time"],
     "zh": ["样本编号", "年龄", "性别", "Hct", "接收日期和时间"],
@@ -648,14 +650,12 @@ for col, label, value in zip(si_cols, sample_labels, si_values):
 
 
 def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
-    """Clean, restrained section header with a consistent accent system."""
     return f"""
     <div class="section-banner" style="--section-accent:{c1};">
         <span class="section-icon">{emoji}</span>
         <span class="section-heading">{title}</span>
     </div>
     """
-
 
 
 # =========================================================
@@ -716,25 +716,6 @@ for start in [0, 2, 4]:
                             showarrow=False, font=dict(size=8, color="#17202a")
                         )
             st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
-
-# 最后这张热图单独占满一行
-metric, title, colorscale = heatmap_specs[-1]
-matrix = np.array(DATA[metric], dtype=float)
-fig = go.Figure(data=go.Heatmap(
-    z=matrix, x=LAYERS, y=[d[5:] for d in DATES], colorscale=colorscale,
-    colorbar=dict(title="count", thickness=12),
-    hovertemplate={"en": "Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>", "ja": "日付: %{y}<br>分画: %{x}<br>カウント: %{z}<extra></extra>", "zh": "日期：%{y}<br>分层：%{x}<br>计数：%{z}<extra></extra>"}[lang],
-    zmin=0
-))
-fig.update_layout(title=title, height=300, margin=dict(l=55, r=20, t=50, b=85),
-                  xaxis=dict(tickangle=-35, title="Fraction"),
-                  yaxis=dict(title="Date", autorange="reversed"))
-for yi, row in enumerate(matrix):
-    for xi, val in enumerate(row):
-        if np.isfinite(val):
-            fig.add_annotation(x=LAYERS[xi], y=DATES[yi][5:], text=f"{val:g}",
-                               showarrow=False, font=dict(size=9, color="#17202a"))
-st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 # 每日总量
 st.subheader(t["daily"])
@@ -863,121 +844,157 @@ c1, c2, c3 = st.columns([1.15, 1.2, 1.5])
 with c1:
     parameter = st.selectbox(
         t["param"],
-        ["PLT", "RBC", "WBC"],
+        ["PLT", "RBC", "WBC", t["rare_param"]],
         index=0
     )
+
+is_rare = (parameter == t["rare_param"])
+
 with c2:
-    measure_label = st.selectbox(
-        t["measure"],
-        [t["m_conc"], t["m_frac"], t["m_amt"]],
-        index=0,
-        key=f"measure_{parameter}",
-        help=t["measure_help"]
-    )
-    measure = {
-        t["m_conc"]: "Concentration",
-        t["m_frac"]: "Fraction (%)",
-        t["m_amt"]: "Layer amount",
-    }[measure_label]
+    if is_rare:
+        measure = "Count"
+        st.markdown(f"**{t['measure']}**")
+        st.caption(t["count_unit"])
+    else:
+        measure_label = st.selectbox(
+            t["measure"],
+            [t["m_conc"], t["m_frac"], t["m_amt"]],
+            index=0,
+            key=f"measure_{parameter}",
+            help=t["measure_help"]
+        )
+        measure = {
+            t["m_conc"]: "Concentration",
+            t["m_frac"]: "Fraction (%)",
+            t["m_amt"]: "Layer amount",
+        }[measure_label]
+
 with c3:
     selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
-grouping_mode = st.radio(
-    t["grouping_mode"],
-    [t["grouping_individual"], t["grouping_preset"], t["grouping_custom"]],
-    horizontal=True,
-    index=0,
-    key="comparison_grouping_mode",
-)
-
-if grouping_mode == t["grouping_individual"]:
-    selected_categories = st.multiselect(
-        t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
-    )
-    category_name = "Layer"
-    category_groups = {layer: [layer] for layer in selected_categories}
-else:
-    if grouping_mode == t["grouping_preset"]:
-        category_groups = {
-            "Plasma": ["Plasma 1", "Plasma 2"],
-            "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-            "RBC": ["RBC 1", "RBC 2"],
-        }
-    else:
-        st.caption(t["custom_group_caption"])
-        cg1, cg2, cg3 = st.columns(3)
-        with cg1:
-            custom_a = st.multiselect(
-                t["custom_group_a"], LAYERS,
-                default=["Plasma 1", "Plasma 2"], key="comparison_custom_a"
-            )
-        with cg2:
-            custom_b = st.multiselect(
-                t["custom_group_b"], LAYERS,
-                default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-                key="comparison_custom_b"
-            )
-        with cg3:
-            custom_c = st.multiselect(
-                t["custom_group_c"], LAYERS,
-                default=["RBC 1", "RBC 2"], key="comparison_custom_c"
-            )
-        category_groups = {
-            name: members for name, members in {
-                "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
-            }.items() if members
-        }
-    category_name = "Group"
-
-# 统一生成绘图数据
-plot_rows = []
-for date in selected_dates:
-    di = DATES.index(date)
-    for category, members in category_groups.items():
-        indices = [LAYERS.index(layer) for layer in members]
-
-        if grouping_mode == t["grouping_individual"]:
-            li = indices[0]
-            if measure == "Concentration":
-                value = DATA[f"{parameter} concentration"][di][li]
-            elif measure == "Fraction (%)":
-                value = DATA[f"{parameter} fraction (%)"][di][li]
+if is_rare:
+    RARE_OPTIONS = ["PLAs", "Microemboli", "CTC/CTM", "PLT Aggregates"]
+    rc1, rc2 = st.columns([1.5, 1.5])
+    with rc1:
+        selected_rare = st.multiselect(
+            t["rare_type_label"], RARE_OPTIONS, default=RARE_OPTIONS,
+            key="rare_cell_selection"
+        )
+    with rc2:
+        selected_rare_layers = st.multiselect(
+            t["layers"], LAYERS, default=LAYERS, key="rare_layers"
+        )
+    category_name = "Rare type"
+    rare_layer_indices = [LAYERS.index(l) for l in selected_rare_layers]
+    plot_rows = []
+    for date in selected_dates:
+        di = DATES.index(date)
+        for rare_name in selected_rare:
+            if rare_name in RARE_CELL_DATA:
+                matrix = RARE_CELL_DATA[rare_name]
             else:
-                concentration = DATA[f"{parameter} concentration"][di][li]
-                value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
-        elif measure == "Concentration":
-            vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
-            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
-            valid = np.isfinite(vals)
-            value = (
-                float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid]))
-                if valid.any() else np.nan
-            )
-        elif measure == "Fraction (%)":
-            vals = np.array([DATA[f"{parameter} fraction (%)"][di][i] for i in indices], dtype=float)
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+                matrix = OTHER_DATA[rare_name]
+            value = float(sum(matrix[di][i] for i in rare_layer_indices))
+            plot_rows.append({"Date": date[5:], category_name: rare_name, "Value": value})
+    plot_df = pd.DataFrame(plot_rows, columns=["Date", category_name, "Value"])
+    y_unit = t["count_unit"]
+else:
+    grouping_mode = st.radio(
+        t["grouping_mode"],
+        [t["grouping_individual"], t["grouping_preset"], t["grouping_custom"]],
+        horizontal=True,
+        index=0,
+        key="comparison_grouping_mode",
+    )
+
+    if grouping_mode == t["grouping_individual"]:
+        selected_categories = st.multiselect(
+            t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
+        )
+        category_name = "Layer"
+        category_groups = {layer: [layer] for layer in selected_categories}
+    else:
+        if grouping_mode == t["grouping_preset"]:
+            category_groups = {
+                "Plasma": ["Plasma 1", "Plasma 2"],
+                "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                "RBC": ["RBC 1", "RBC 2"],
+            }
         else:
-            vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
-            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
-            valid = np.isfinite(vals)
-            value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
+            st.caption(t["custom_group_caption"])
+            cg1, cg2, cg3 = st.columns(3)
+            with cg1:
+                custom_a = st.multiselect(
+                    t["custom_group_a"], LAYERS,
+                    default=["Plasma 1", "Plasma 2"], key="comparison_custom_a"
+                )
+            with cg2:
+                custom_b = st.multiselect(
+                    t["custom_group_b"], LAYERS,
+                    default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                    key="comparison_custom_b"
+                )
+            with cg3:
+                custom_c = st.multiselect(
+                    t["custom_group_c"], LAYERS,
+                    default=["RBC 1", "RBC 2"], key="comparison_custom_c"
+                )
+            category_groups = {
+                name: members for name, members in {
+                    "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
+                }.items() if members
+            }
+        category_name = "Group"
 
-        plot_rows.append({
-            "Date": date[5:],
-            category_name: category,
-            "Value": value
-        })
+    plot_rows = []
+    for date in selected_dates:
+        di = DATES.index(date)
+        for category, members in category_groups.items():
+            indices = [LAYERS.index(layer) for layer in members]
 
-plot_df = pd.DataFrame(plot_rows)
+            if grouping_mode == t["grouping_individual"]:
+                li = indices[0]
+                if measure == "Concentration":
+                    value = DATA[f"{parameter} concentration"][di][li]
+                elif measure == "Fraction (%)":
+                    value = DATA[f"{parameter} fraction (%)"][di][li]
+                else:
+                    concentration = DATA[f"{parameter} concentration"][di][li]
+                    value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
+            elif measure == "Concentration":
+                vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
+                volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+                valid = np.isfinite(vals)
+                value = (
+                    float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid]))
+                    if valid.any() else np.nan
+                )
+            elif measure == "Fraction (%)":
+                vals = np.array([DATA[f"{parameter} fraction (%)"][di][i] for i in indices], dtype=float)
+                value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+            else:
+                vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
+                volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+                valid = np.isfinite(vals)
+                value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
+
+            plot_rows.append({
+                "Date": date[5:],
+                category_name: category,
+                "Value": value
+            })
+
+    plot_df = pd.DataFrame(plot_rows)
+
+    if measure == "Concentration":
+        y_unit = UNITS[f"{parameter} concentration"]
+    elif measure == "Fraction (%)":
+        y_unit = "%"
+    else:
+        y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
+
 group_df = plot_df.copy()
 st.session_state["comparison_export_df"] = plot_df.copy()
-
-if measure == "Concentration":
-    y_unit = UNITS[f"{parameter} concentration"]
-elif measure == "Fraction (%)":
-    y_unit = "%"
-else:
-    y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
 
 chart_style = st.radio(
     t["chart_type"],
@@ -997,7 +1014,7 @@ else:
         chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
         chart_y_unit = "% of selected categories"
         chart_mode = "stack"
-        if measure == "Concentration":
+        if measure == "Concentration" and not is_rare:
             st.warning(t["chart_pct_warn"])
     else:
         chart_y_unit = y_unit
@@ -1017,7 +1034,10 @@ else:
         xaxis_title=t["chart_x_axis"],
         yaxis_title=chart_y_unit,
         hovermode="x unified",
-        legend_title=t["legend_fraction"] if category_name == "Layer" else t["legend_group"],
+        legend_title=(
+            t["legend_fraction"] if category_name == "Layer"
+            else (t["legend_rare"] if category_name == "Rare type" else t["legend_group"])
+        ),
         bargap=0.18,
         margin=dict(l=20, r=20, t=65, b=30),
     )
@@ -1148,7 +1168,6 @@ for cell in ["PLT", "RBC", "WBC"]:
 enrichment_df = pd.DataFrame(enrichment_rows)
 
 
-# 折叠展示四个统计表格
 with st.expander(t["stat_report_title"], expanded=False):
     st.caption(t["stat_report_cap"])
     st.markdown(t["stat_desc"])
@@ -1221,7 +1240,6 @@ try:
     pdf_buffer = io.BytesIO()
     doc = SimpleDocTemplate(pdf_buffer, pagesize=landscape(A4), rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28)
     styles = getSampleStyleSheet()
-    # Register CJK fonts so localized PDF headings render correctly.
     if lang == "zh":
         pdf_font = "STSong-Light"
     elif lang == "ja":
