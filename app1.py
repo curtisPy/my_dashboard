@@ -9,7 +9,7 @@ import io
 from datetime import datetime
 
 st.set_page_config(
-    page_title="dbCBC",
+    page_title="dbCBC | Cell Fraction Analysis",
     page_icon="🧫",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -19,8 +19,8 @@ st.set_page_config(
 # 语言切换 / Language switch
 # -----------------------------
 with st.sidebar:
-    lang_choice = st.radio("Language / 言語", ["English", "日本語"], index=0)
-lang = "en" if lang_choice == "English" else "ja"
+    lang_choice = st.radio("Language / 语言 / 言語", ["English", "简体中文", "日本語"], index=0)
+lang = {"English": "en", "简体中文": "zh", "日本語": "ja"}[lang_choice]
 
 # -----------------------------
 # 原始数据
@@ -304,6 +304,92 @@ T = {
         "stat_highest": "**平均シェアが最大の層（記述的な濃縮指標）**",
         "stat_pla": "**層ごとの PLA / クラスター数**",
     },
+    "zh": {
+        'title': '🧫 dbCBC｜细胞分层分析仪表板',
+        'subtitle': '连续 7 天实验概览 · 8 个离心分层 · 样本编号：WZQ',
+        'intro': '本仪表板首先展示完整的 **dbCBC** 数据集。您可以使用下方交互控件，比较不同细胞参数、分层及实验日期。',
+        'kpi_note': '<p class="small-note">以下 KPI 卡片展示最近一次实验（<b>11 月 30 日</b>）的数据，与最新原始报告一致。其他日期可在交互比较区域查看。</p>',
+        'kpi_plt': 'PLT 总量 · 11 月 30 日 (×10³)',
+        'kpi_rbc': 'RBC 总量 · 11 月 30 日 (×10⁶)',
+        'kpi_wbc': 'WBC 总量 · 11 月 30 日 (×10³)',
+        'kpi_day': '实验进度',
+        'kpi_day_val': '7 / 7',
+        'kpi_day_help': '当前 KPI 卡片显示第 7 次（共 7 次）实验，即最新实验日期 11 月 30 日。',
+        'sec1': '1. 完整数据概览',
+        'sec1_cap': '每张热图展示全部 7 个日期 × 8 个分层。将鼠标悬停在单元格上可查看具体数值。',
+        'heat_plt_conc': 'PLT 浓度 (×10³/μL)',
+        'heat_plt_frac': 'PLT 总量占比 (%)',
+        'heat_rbc_conc': 'RBC 浓度 (×10⁶/μL)',
+        'heat_rbc_frac': 'RBC 总量占比 (%)',
+        'heat_wbc_conc': 'WBC 浓度 (×10³/μL)',
+        'heat_wbc_frac': 'WBC 总量占比 (%)',
+        'heat_pla': 'PLA / Cluster 计数',
+        'daily': '每日细胞总量',
+        'daily_cap': 'PLT / RBC / WBC 数值摘录自原始报告的总量行。PLA / Cluster 为已记录分层的计数总和；若某日存在未记录分层，则该日结果可能是不完整汇总。',
+        'tot_plt': 'PLT 每日总量 (×10³)',
+        'tot_rbc': 'RBC 每日总量 (×10⁶)',
+        'tot_wbc': 'WBC 每日总量 (×10³)',
+        'tot_pla': 'PLA / Cluster 每日总计 (个)',
+        'sec2': '2. 交互式比较',
+        'sec2_cap': '默认展示全部数据。您可以使用下方控件，聚焦于需要比较的数据。',
+        'param': '细胞参数',
+        'measure': '测量指标',
+        'dates': '实验日期',
+        'layers': '分层 / 层级',
+        'm_conc': '浓度',
+        'm_frac': '占比 (%)',
+        'm_amt': '分层细胞总量',
+        'm_count': '计数',
+        'measure_help': '浓度 = 该分层每 μL 中的细胞数。占比 (%) = 该分层细胞数占当天总细胞数的比例。分层细胞总量 = 浓度 × 分层体积。',
+        'measure_help_pla': 'PLA / Cluster 仅提供原始计数，因此不进行单位换算。',
+        'sel_info': '请至少选择一个日期和一个分层，以显示比较结果。',
+        'sel_vals': '**当前选择的数据**',
+        'sec3': '3. 自动分析',
+        'sec3_cap': '以下内容由上方数据自动计算，仅作为进一步分析的参考，不应直接视为临床结论。',
+        'i_process': '**RBC 一致性（描述性 QC 指标）**：RBC 每日总量的 CV 为 {cv:.1f}%；RBC 1/2 分层中的 RBC 浓度范围为 {lo:.2f}–{hi:.2f} ×10⁶/μL。该结果描述了当前 RBC 测量值的稳定程度，但不能单独证明整个采集、离心或计数流程均可靠。',
+        'i_dist': '**{plain}**：在 7 天的平均分布中，{layer0} 占比最高（{pct0:.1f}%），其次为 {layer1}（{pct1:.1f}%）。',
+        'i_pla': '**PLA / Cluster**：总计数中，{layer0} 占比最高（{pct0:.1f}%），其次为 {layer1}（{pct1:.1f}%）。',
+        'i_shift': '**PLT 分布变化**：Buffycoat 2 中的血小板占比从 {bc2_0:.2f}% 降至 {bc2_1:.2f}%（约 {delta:+.1f} 个百分点），而 Buffycoat 3 从 {bc3_0:.2f}% 升至 {bc3_1:.2f}%。这是 7 天内较明显的分布变化。可能与血小板密度或聚集状态变化有关，从而影响其在离心过程中的沉降位置。',
+        'i_pltpla': '**Buffycoat 2 中 PLT 与 PLA 的对比**：PLT 浓度从 {plt0:.0f} 降至 {plt1:.0f} ×10³/μL，但 PLA / Cluster 计数为 {seq}，未见同步下降。换言之，血小板数量减少，但聚集体计数没有相应减少。这可能提示单位血小板的聚集倾向上升；但由于 n = 7、计数值较小（3–6）且没有重复测量，目前只能作为待验证的假设。',
+        'i_var': '**日间变异（浓度 CV，前 4 项）**：{items}。采用浓度计算，以避免不同分层体积影响比较。',
+        'i_var_item': '{c} · {l}（CV {v:.1f}%，范围 {lo:.2f}–{hi:.2f}）',
+        'i_trend': '**Buffycoat 2 中的 PLT** 总体从 {first:.0f} 降至 {last:.0f} ×10³/μL（每次采样平均变化约 {slope:+.0f}）。{rebound} 这一趋势可能与样本处理时间或样本存放时间有关，值得进一步核查。',
+        'i_rebound': ' 该变化并非单调下降，期间曾回升：{vals}。',
+        'i_comp': '**Buffycoat 2 的组成**：RBC 平均浓度为 {rbc:.2f} ×10⁶/μL，WBC 为 {wbc:.1f} ×10³/μL。RBC 水平明显较高，提示可能存在红细胞带入 Buffycoat 的情况，残留红细胞可能影响 Buffycoat 纯度。',
+        'plain_plt': '血小板',
+        'plain_rbc': '红细胞',
+        'plain_wbc': '白细胞',
+        'sec4': '4. 数据表与导出',
+        'exp_all': '展开全部 7 天 × 8 个分层的数据',
+        'dl_all': '⬇ 下载完整分层数据集 (CSV)',
+        'dl_cur': '⬇ 下载当前比较结果 (CSV)',
+        'notes': '数据说明与结果解读',
+        'notes_body': '- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。',
+        'footer': 'dbCBC · 细胞分层分析 · Powered by Python, Streamlit & Plotly',
+        'grouping_mode': '分组模式',
+        'grouping_individual': '单独分层',
+        'grouping_preset': '预设大类分组',
+        'grouping_custom': '自定义分组',
+        'chart_type': '图表类型',
+        'chart_grouped': '分组柱状图',
+        'chart_stacked': '堆叠柱状图',
+        'chart_pct': '百分比堆叠柱状图',
+        'custom_group_caption': '选择每个自定义组包含的分层。同一分层可以同时加入多个组。',
+        'custom_group_a': '自定义组 A',
+        'custom_group_b': '自定义组 B',
+        'custom_group_c': '自定义组 C',
+        'chart_x_axis': '实验日期',
+        'legend_fraction': '分层',
+        'legend_group': '分组',
+        'chart_pct_warn': '对于浓度数据，100% 堆叠柱状图表示当前所选类别的浓度总和中的相对占比，仅用于视觉比较，并不代表真实的物理组成比例。',
+        'nav_title': '页面导航',
+        'stat_report_title': '📋 统计汇总报告',
+        'stat_report_cap': '描述性统计仅基于可用观测值计算。缺失值会被排除，不会按 0 处理。',
+        'stat_desc': '**描述性统计**',
+        'stat_mean_dist': '**各分层平均分布比例 (%)**',
+        'stat_highest': '**平均占比最高的分层（描述性富集指标）**',
+        'stat_pla': '**各分层 PLA / Cluster 计数**',
+    },
 }
 
 t = T[lang]
@@ -480,40 +566,37 @@ pla_daily_total = [
 # -----------------------------
 st.markdown("""
 <style>
-.block-container {padding-top: 1.7rem; padding-bottom: 2.5rem; max-width: 1600px;}
-[data-testid="stMetric"] {background: #f5f8fa; padding: 12px 14px; border-radius: 10px;}
-.small-note {color: #667085; font-size: 0.88rem;}
-
-/* 隐藏右上角 Streamlit 部署入口 / GitHub 链接 */
-[data-testid="stAppDeployButton"] {display: none !important;}
-header a[href*="github.com"] {display: none !important;}
-
-/* 自定义侧边栏导航 */
-.db-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-top: 4px;
-}
-.db-nav-link {
-    display: block;
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: #344054 !important;
-    text-decoration: none !important;
-    font-size: 0.9rem;
-    line-height: 1.35;
-    border-left: 4px solid transparent;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    cursor: pointer;
-}
-.db-nav-link:hover { background: #f2f6fa; }
-.db-nav-link.db-active {
-    background: #e3f0fb;
-    border-left-color: #247BA0;
-    color: #123f57 !important;
-    font-weight: 600;
-}
+:root { --ink:#172B4D; --muted:#66758A; --line:#E6EBF1; --surface:#FFFFFF; --canvas:#F6F8FB; --accent:#246B8F; }
+.stApp { background:var(--canvas); color:var(--ink); }
+.block-container { padding-top:1.35rem; padding-bottom:3rem; max-width:1540px; }
+[data-testid="stHeader"] { background:rgba(246,248,251,.88); }
+[data-testid="stSidebar"] { background:#FFFFFF; border-right:1px solid var(--line); }
+[data-testid="stSidebar"] > div:first-child { padding-top:1.2rem; }
+[data-testid="stMetric"] { background:#FFFFFF; border:1px solid var(--line); border-radius:12px; padding:15px 17px; box-shadow:0 2px 8px rgba(20,42,70,.035); }
+[data-testid="stMetricLabel"] { color:var(--muted); font-size:.82rem; font-weight:600; }
+[data-testid="stMetricValue"] { color:var(--ink); font-weight:700; letter-spacing:-.025em; }
+.small-note { color:var(--muted); font-size:.88rem; }
+.section-banner { display:flex; align-items:center; gap:12px; padding:13px 17px; margin:30px 0 15px; background:#FFFFFF; border:1px solid var(--line); border-left:4px solid var(--section-accent); border-radius:10px; box-shadow:0 2px 8px rgba(20,42,70,.025); }
+.section-icon { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:9px; background:#F1F5F9; font-size:17px; }
+.section-heading { color:var(--ink); font-size:1.16rem; font-weight:700; letter-spacing:-.015em; }
+h1 { color:var(--ink); letter-spacing:-.035em; font-weight:750; }
+h2,h3 { color:var(--ink); letter-spacing:-.02em; }
+.stCaption, [data-testid="stCaptionContainer"] { color:var(--muted); }
+.stButton > button, .stDownloadButton > button { border-radius:8px; border:1px solid #D7E0E9; font-weight:600; }
+.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] { background:#245F7A; border-color:#245F7A; }
+[data-testid="stDataFrame"], [data-testid="stTable"] { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+[data-testid="stExpander"] { background:#FFFFFF; border:1px solid var(--line); border-radius:10px; }
+[data-testid="stSelectbox"] label, [data-testid="stMultiSelect"] label, [data-testid="stRadio"] label { color:#34445A; font-weight:600; }
+hr { border-color:var(--line); }
+/* Hide Streamlit deploy / repository shortcuts */
+[data-testid="stAppDeployButton"] { display:none !important; }
+header a[href*="github.com"] { display:none !important; }
+/* Sidebar section navigation */
+.db-nav { display:flex; flex-direction:column; gap:5px; margin-top:5px; }
+.db-nav-link { display:block; padding:9px 12px; border-radius:7px; color:#526176 !important; text-decoration:none !important; font-size:.88rem; line-height:1.4; border-left:3px solid transparent; transition:all .15s ease; cursor:pointer; }
+.db-nav-link:hover { background:#F3F6F9; color:#1D4660 !important; }
+.db-nav-link.db-active { background:#EAF2F7; border-left-color:#246B8F; color:#173F57 !important; font-weight:650; }
+@media (max-width: 768px) { .block-container { padding-left:1rem; padding-right:1rem; } .section-heading { font-size:1.02rem; } }
 </style>
 """, unsafe_allow_html=True)
 
@@ -522,17 +605,14 @@ st.caption(t["subtitle"])
 
 
 def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
-    """统一的区块标题横幅样式，让四块内容一眼能分清。"""
+    """Clean, restrained section header with a consistent accent system."""
     return f"""
-    <div style="background: linear-gradient(90deg, {c1}, {c2});
-                padding: 14px 24px; border-radius: 10px;
-                margin: 30px 0 14px 0;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-        <h2 style="color: white; margin: 0; font-size: 1.35rem; font-weight: 600;">
-            {emoji} {title}
-        </h2>
+    <div class="section-banner" style="--section-accent:{c1};">
+        <span class="section-icon">{emoji}</span>
+        <span class="section-heading">{title}</span>
     </div>
     """
+
 
 
 # =========================================================
@@ -573,7 +653,7 @@ for start in [0, 2, 4]:
                 y=[d[5:] for d in DATES],
                 colorscale=colorscale,
                 colorbar=dict(title=UNITS[metric], thickness=12),
-                hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Value: %{z}<extra></extra>",
+                hovertemplate={"en": "Date: %{y}<br>Fraction: %{x}<br>Value: %{z}<extra></extra>", "ja": "日付: %{y}<br>分画: %{x}<br>値: %{z}<extra></extra>", "zh": "日期：%{y}<br>分层：%{x}<br>数值：%{z}<extra></extra>"}[lang],
                 zmin=0,
                 connectgaps=False,
             ))
@@ -601,7 +681,7 @@ matrix = np.array(DATA[metric], dtype=float)
 fig = go.Figure(data=go.Heatmap(
     z=matrix, x=LAYERS, y=[d[5:] for d in DATES], colorscale=colorscale,
     colorbar=dict(title="count", thickness=12),
-    hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>",
+    hovertemplate={"en": "Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>", "ja": "日付: %{y}<br>分画: %{x}<br>カウント: %{z}<extra></extra>", "zh": "日期：%{y}<br>分层：%{x}<br>计数：%{z}<extra></extra>"}[lang],
     zmin=0
 ))
 fig.update_layout(title=title, height=300, margin=dict(l=55, r=20, t=50, b=85),
@@ -632,7 +712,7 @@ for col, (cell, vals, color, title) in zip(total_cols, total_specs):
         text_auto=".3s"
     )
     fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
-    fig.update_layout(height=280, margin=dict(l=15, r=15, t=55, b=25))
+    fig.update_layout(template="plotly_white", font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=11), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF", height=280, margin=dict(l=15, r=15, t=55, b=25))
     col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 # =========================================================
@@ -807,6 +887,9 @@ else:
         title=chart_title
     )
     fig.update_layout(
+        template="plotly_white",
+        font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=12),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
         height=540,
         xaxis_title=t["chart_x_axis"],
         yaxis_title=chart_y_unit,
@@ -1014,29 +1097,40 @@ try:
         )
     excel_buffer.seek(0)
     st.download_button(
-        "⬇ Download complete dbCBC report (Excel)",
+        {"en": "⬇ Download complete dbCBC report (Excel)", "ja": "⬇ dbCBC 完全分析レポートをダウンロード (Excel)", "zh": "⬇ 下载完整 dbCBC 分析报告 (Excel)"}[lang],
         data=excel_buffer.getvalue(),
         file_name="dbCBC_analysis_report.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 except (ImportError, ModuleNotFoundError):
     st.warning(
-        "Excel export is temporarily unavailable because openpyxl is not installed. "
-        "Add 'openpyxl>=3.1.5' to requirements.txt in the app's repository root, "
-        "then reboot/redeploy the Streamlit app. Other dashboard functions remain available."
+        {"en": "Excel export is temporarily unavailable because openpyxl is not installed. Add openpyxl>=3.1.5 to requirements.txt, then redeploy. Other dashboard functions remain available.", "ja": "openpyxl がインストールされていないため、Excel 出力は一時的に利用できません。requirements.txt に openpyxl>=3.1.5 を追加して再デプロイしてください。", "zh": "由于尚未安装 openpyxl，Excel 导出暂不可用。请在 requirements.txt 中添加 openpyxl>=3.1.5 后重新部署；其他仪表板功能不受影响。"}[lang]
     )
 
 try:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     pdf_buffer = io.BytesIO()
     doc = SimpleDocTemplate(pdf_buffer, pagesize=landscape(A4), rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28)
     styles = getSampleStyleSheet()
-    story = [Paragraph("dbCBC Analysis Report", styles["Title"]),
-             Paragraph("Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", styles["Normal"]),
-             Spacer(1, 12), Paragraph("Daily total counts", styles["Heading2"])]
+    # Register CJK fonts so localized PDF headings render correctly.
+    if lang == "zh":
+        pdf_font = "STSong-Light"
+    elif lang == "ja":
+        pdf_font = "HeiseiMin-W3"
+    else:
+        pdf_font = "Helvetica"
+    if lang in ("zh", "ja"):
+        pdfmetrics.registerFont(UnicodeCIDFont(pdf_font))
+    for style_name in ("Title", "Normal", "Heading2"):
+        styles[style_name].fontName = pdf_font
+    story = [Paragraph({"en": "dbCBC Analysis Report", "ja": "dbCBC 分析レポート", "zh": "dbCBC 分析报告"}[lang], styles["Title"]),
+             Paragraph({"en": "Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", "ja": "7 日間の実験 · 8 つの遠心分画 · ドナー ID: WZQ", "zh": "7 个实验日期 · 8 个离心分层 · 样本编号：WZQ"}[lang], styles["Normal"]),
+             Spacer(1, 12), Paragraph({"en": "Daily total counts", "ja": "日別総カウント", "zh": "每日总量"}[lang], styles["Heading2"])]
     daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)", "PLA / Cluster"]]
     for i, date in enumerate(DATES):
         daily_table_data.append([date, f"{DAILY_TOTALS['PLT'][i]:,.0f}", f"{DAILY_TOTALS['RBC'][i]:,.1f}",
@@ -1044,8 +1138,8 @@ try:
     daily_table = Table(daily_table_data, repeatRows=1)
     daily_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
                                      ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
-                                     ("PADDING", (0, 0), (-1, -1), 6)]))
-    story += [daily_table, Spacer(1, 14), Paragraph("Descriptive statistics", styles["Heading2"])]
+                                     ("PADDING", (0, 0), (-1, -1), 6), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
+    story += [daily_table, Spacer(1, 14), Paragraph({"en": "Descriptive statistics", "ja": "記述統計", "zh": "描述性统计"}[lang], styles["Heading2"])]
     pdf_table_data = [["Parameter", "Measurement", "Layer", "N", "Mean", "Min", "Max", "SD", "CV (%)"]]
     for _, row in summary_df.iterrows():
         pdf_table_data.append([row["Parameter"], row["Measurement"], row["Layer"], str(row["N available"]),
@@ -1055,27 +1149,27 @@ try:
     stats_table = Table(pdf_table_data, repeatRows=1)
     stats_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
                                      ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
-                                     ("FONTSIZE", (0, 0), (-1, -1), 7), ("PADDING", (0, 0), (-1, -1), 4)]))
+                                     ("FONTSIZE", (0, 0), (-1, -1), 7), ("PADDING", (0, 0), (-1, -1), 4), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
     story.append(stats_table)
-    story += [Spacer(1, 12), Paragraph("Mean layer distribution (%)", styles["Heading2"])]
+    story += [Spacer(1, 12), Paragraph({"en": "Mean layer distribution (%)", "ja": "分画ごとの平均分布 (%)", "zh": "各分层平均分布比例 (%)"}[lang], styles["Heading2"])]
     prop_pivot = proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)").reset_index()
     prop_data = [list(prop_pivot.columns)] + [[row[c] if c == "Layer" else f"{row[c]:.2f}" for c in prop_pivot.columns] for _, row in prop_pivot.iterrows()]
     prop_table = Table(prop_data, repeatRows=1)
     prop_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                    ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5)]))
+                                    ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
     story.append(prop_table)
-    story += [Spacer(1, 10), Paragraph("Highest mean-share layer", styles["Heading2"])]
+    story += [Spacer(1, 10), Paragraph({"en": "Highest mean-share layer", "ja": "平均シェアが最大の分画", "zh": "平均占比最高的分层"}[lang], styles["Heading2"])]
     enrich_data = [list(enrichment_df.columns)] + [[row[c] if c != "Mean fraction (%)" else f"{row[c]:.2f}" for c in enrichment_df.columns] for _, row in enrichment_df.iterrows()]
     enrich_table = Table(enrich_data, repeatRows=1)
     enrich_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                      ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5)]))
+                                      ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
     story.append(enrich_table)
     doc.build(story)
     pdf_buffer.seek(0)
-    st.download_button("⬇ Download dbCBC summary (PDF)", data=pdf_buffer.getvalue(),
+    st.download_button({"en": "⬇ Download dbCBC summary (PDF)", "ja": "⬇ dbCBC サマリーをダウンロード (PDF)", "zh": "⬇ 下载 dbCBC 汇总报告 (PDF)"}[lang], data=pdf_buffer.getvalue(),
                        file_name="dbCBC_analysis_summary.pdf", mime="application/pdf")
 except ImportError:
-    st.info("PDF export requires reportlab. Add `reportlab` to requirements.txt and redeploy to enable PDF downloads.")
+    st.info({"en": "PDF export requires reportlab. Add reportlab to requirements.txt and redeploy to enable PDF downloads.", "ja": "PDF 出力には reportlab が必要です。requirements.txt に reportlab を追加して再デプロイしてください。", "zh": "PDF 导出需要 reportlab。请在 requirements.txt 中添加 reportlab 并重新部署。"}[lang])
 
 with st.expander(t["notes"]):
     st.markdown(t["notes_body"])
