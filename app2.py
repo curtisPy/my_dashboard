@@ -1066,8 +1066,32 @@ insights.append(t["i_shift"].format(
     bc3_0=bc3[0], bc3_1=bc3[-1],
 ))
 
+# ---- 日间变异（浓度 CV，前 4 项）----
+cv_records = []
+for cell in ["PLT", "RBC", "WBC"]:
+    matrix = np.array(DATA[f"{cell} concentration"], dtype=float)
+    for li, layer in enumerate(LAYERS):
+        vals = matrix[:, li]
+        vals = vals[np.isfinite(vals)]
+        if len(vals) > 1:
+            mean_v = float(np.mean(vals))
+            if mean_v != 0:
+                cv_records.append({
+                    "c": f"{cell} concentration",
+                    "l": layer,
+                    "v": float(np.std(vals, ddof=1) / mean_v * 100),
+                    "lo": float(vals.min()),
+                    "hi": float(vals.max()),
+                })
+cv_records.sort(key=lambda r: r["v"], reverse=True)
+var_items = "; ".join(
+    t["i_var_item"].format(c=r["c"], l=r["l"], v=r["v"], lo=r["lo"], hi=r["hi"])
+    for r in cv_records[:4]
+)
 insights.append(t["i_var"].format(items=var_items))
 
+# ---- Buffycoat 2 的 PLT 浓度时间序列（供趋势/斜率/回升使用）----
+plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
 slope = np.polyfit(np.arange(len(DATES)), plt_bc2, 1)[0]
 rebounds = [
     (DATES[i][5:], plt_bc2[i])
