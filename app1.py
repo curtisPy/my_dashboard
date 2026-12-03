@@ -4,9 +4,7 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import io
-from datetime import datetime
 
 st.set_page_config(
     page_title="dbCBC | Cell Fraction Analysis",
@@ -16,7 +14,7 @@ st.set_page_config(
 )
 
 # -----------------------------
-# 语言切换 / Language switch
+# 语言切换
 # -----------------------------
 with st.sidebar:
     lang_choice = st.radio("Language / 语言 / 言語", ["English", "简体中文", "日本語"], index=0)
@@ -91,15 +89,6 @@ DATA = {
         [0, 0, 0.95, 44.11, 34.51, 14.58, 4.90, 0.96],
         [0, 0, 0.17, 26.18, 43.98, 12.78, 15.92, 0.98],
     ],
-    "PLA / Cluster count": [
-        [0, 0, None, 5, None, None, 0, 0],
-        [0, 0, 1, 3, 4, 0, 0, 0],
-        [0, 0, 1, 6, 1, 0, 0, 0],
-        [0, 0, 0, 4, 2, 0, 0, 0],
-        [0, 0, 0, 5, 0, 0, 0, 0],
-        [0, 0, 0, 5, 0, 0, 0, 0],
-        [0, 0, 0, 3, 0, 0, 0, 0],
-    ],
 }
 
 DAILY_TOTALS = {
@@ -115,11 +104,55 @@ UNITS = {
     "RBC fraction (%)": "%",
     "WBC concentration": "×10³/μL",
     "WBC fraction (%)": "%",
-    "PLA / Cluster count": "count",
 }
 
 # -----------------------------
-# 英日双语的界面文字
+# 样本信息、稀有细胞与其他发现
+# -----------------------------
+SAMPLE_INFO = {
+    "sample_id": "WZQ",
+    "age": "63",
+    "sex_key": "male",
+    "hct": "40%",
+    "received_datetime": "2026-11-17 10:10",
+}
+
+RARE_CELL_DATA = {
+    "PLAs": [
+        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
+        [0, 0, 0, 2, 0, 0, 0, 0],  # 11-25: PLAs = 2，全部在 Buffycoat 2
+        [0, 0, 0, 0, 2, 0, 0, 0],
+        [0, 0, 0, 5, 0, 0, 0, 0],
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0],
+    ],
+    "Microemboli": [
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 0, 4, 0, 0, 0],
+        [0, 0, 0, 3, 1, 0, 0, 0],
+        [0, 0, 0, 4, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0, 0],
+    ],
+    "CTC/CTM": [[0] * 8 for _ in DATES],
+}
+
+OTHER_DATA = {
+    "PLT Aggregates": [
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 1, 0, 0, 0, 0, 0],
+        [0, 0, 1, 1, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+    ]
+}
+
+# -----------------------------
+# 界面文字
 # -----------------------------
 T = {
     "en": {
@@ -135,19 +168,18 @@ T = {
         "kpi_day_help": "These KPI cards show data from day 7 of 7 (30 Nov), the latest experiment day.",
         "sec1": "1. Complete data overview",
         "sec1_cap": "Each heatmap shows all seven dates × eight fractions. Hover over a cell to inspect its value.",
+        "routine_title": "Routine cell analysis",
         "heat_plt_conc": "PLT concentration (×10³/μL)",
         "heat_plt_frac": "PLT fraction of total (%)",
         "heat_rbc_conc": "RBC concentration (×10⁶/μL)",
         "heat_rbc_frac": "RBC fraction of total (%)",
         "heat_wbc_conc": "WBC concentration (×10³/μL)",
         "heat_wbc_frac": "WBC fraction of total (%)",
-        "heat_pla": "PLA / Cluster count",
         "daily": "Daily total cell counts",
-        "daily_cap": "PLT / RBC / WBC are transcribed from source-report totals. PLA / Cluster is the sum of recorded layer counts; dates with unrecorded layers may be partial.",
+        "daily_cap": "PLT / RBC / WBC daily totals are transcribed from the source reports.",
         "tot_plt": "PLT daily total (×10³)",
         "tot_rbc": "RBC daily total (×10⁶)",
         "tot_wbc": "WBC daily total (×10³)",
-        "tot_pla": "PLA / Cluster daily total (count)",
         "sec2": "2. Interactive comparison",
         "sec2_cap": "All data are shown above by default. Change the controls below to focus on the comparison you want.",
         "param": "Cell parameter",
@@ -159,16 +191,13 @@ T = {
         "m_amt": "Layer amount",
         "m_count": "Count",
         "measure_help": "Concentration = cells per μL of that layer. Fraction (%) = share of the day's total cells found in that layer. Layer amount = absolute cells in that layer = concentration × layer volume.",
-        "measure_help_pla": "PLA / Cluster is reported as a raw count only, so no unit conversion is applied.",
         "sel_info": "Select at least one date and one fraction to display the comparison.",
         "sel_vals": "**Values in the current selection**",
         "sec3": "3. Automated insights",
         "sec3_cap": "These bullets are computed automatically from the data above. Treat them as starting points for interpretation, not clinical conclusions.",
         "i_process": "**RBC consistency (descriptive QC indicator)**: RBC daily-total CV is {cv:.1f}%, and RBC concentration in RBC 1/2 stays within {lo:.2f}–{hi:.2f} ×10⁶/μL. This describes the observed consistency of the RBC measurements; by itself, it does not establish that the entire collection, centrifugation or counting workflow was reliable.",
         "i_dist": "**{plain}**: {layer0} carries the largest share ({pct0:.1f}% on average over the 7 days), followed by {layer1} ({pct1:.1f}%).",
-        "i_pla": "**PLA / clusters**: {layer0} accounts for the largest share of total counts ({pct0:.1f}%), followed by {layer1} ({pct1:.1f}%).",
         "i_shift": "**PLT distribution shift**: Buffycoat 2's share of platelets fell from {bc2_0:.2f}% to {bc2_1:.2f}% (≈{delta:+.1f} pp), while Buffycoat 3 rose from {bc3_0:.2f}% to {bc3_1:.2f}%. This is the clearest distribution drift over the 7 days. It may reflect a change in platelet density or in aggregation state that moves the platelets downward during centrifugation.",
-        "i_pltpla": "**PLT vs PLA in Buffycoat 2**: PLT concentration fell from {plt0:.0f} to {plt1:.0f} ×10³/μL, but the PLA / cluster counts were {seq} — no corresponding decline. Put another way: fewer platelets, but not fewer aggregates. This tentatively suggests that the aggregation tendency per platelet may be increasing, but with n = 7, small integer counts (3–6) and no replicate measurement, this is hypothesis-generating only.",
         "i_var": "**Day-to-day variability (CV of concentration, top 4)**: {items}. Measured on concentration so that differences in layer volume do not distort the comparison.",
         "i_var_item": "{c} in {l} (CV {v:.1f}%, {lo:.2f}–{hi:.2f})",
         "i_trend": "**PLT in Buffycoat 2** fell overall from {first:.0f} to {last:.0f} ×10³/μL (≈{slope:+.0f} per sampling session).{rebound} This kind of trend may reflect handling time or sample age and is worth checking.",
@@ -181,11 +210,13 @@ T = {
         "exp_all": "Show all seven days × eight fractions",
         "dl_all": "⬇ Download complete layer-level dataset (CSV)",
         "dl_cur": "⬇ Download current comparison (CSV)",
-        "notes": "Data notes and interpretation",
-        "notes_body": """    - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
-    - Explicit `Not detected` entries are represented as zero.
-    - **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).
-    """,
+        "notes": "Data notes",
+        "notes_body": (
+            "- Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.\n"
+            "- Explicit `Not detected` entries are represented as zero.\n"
+            "- ND / Not detected and all unspecified rare-cell or PLT Aggregate entries are recorded as 0.\n"
+            "- **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells)."
+        ),
         "footer": "dbCBC · Built with Python, Streamlit and Plotly",
 
         "grouping_mode": "Grouping mode",
@@ -211,7 +242,16 @@ T = {
         "stat_desc": "**Descriptive statistics**",
         "stat_mean_dist": "**Mean layer distribution (%)**",
         "stat_highest": "**Highest mean-share layer (descriptive enrichment indicator)**",
-        "stat_pla": "**PLA / Cluster count by layer**",
+
+        "rare_param": "Rare cells & Others",
+        "rare_type_label": "Rare cell / other parameter",
+        "legend_rare_series": "Rare type · Fraction",
+        "count_unit": "Count",
+        "rare_caption": "Each color represents a rare-cell type · fraction combination. Only non-zero counts are shown, so empty fraction/date cells are omitted from the legend.",
+        "rare_split_by_fraction": "Split by fraction (show each selected fraction separately)",
+
+        "sex_male": "Male",
+        "sex_female": "Female",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -226,19 +266,18 @@ T = {
         "kpi_day_help": "この KPI カードは 7 日中 7 日目（11/30）の最新実験日のデータを表示しています。",
         "sec1": "1. データ全体の概要",
         "sec1_cap": "各ヒートマップは 7 日 × 8 分画のすべてを表示します。セルにカーソルを合わせると値を確認できます。",
+        "routine_title": "通常細胞分析",
         "heat_plt_conc": "PLT 濃度 (×10³/μL)",
         "heat_plt_frac": "PLT 割合 (%)",
         "heat_rbc_conc": "RBC 濃度 (×10⁶/μL)",
         "heat_rbc_frac": "RBC 割合 (%)",
         "heat_wbc_conc": "WBC 濃度 (×10³/μL)",
         "heat_wbc_frac": "WBC 割合 (%)",
-        "heat_pla": "PLA / クラスター数",
         "daily": "1日あたりの総細胞数",
-        "daily_cap": "PLT / RBC / WBC は元レポートの total 行から転記しています。PLA / クラスターは記録済み分画のカウント合計で、未記録の分画がある日は部分集計です。",
+        "daily_cap": "PLT / RBC / WBC の日別総量は元レポートから転記しています。",
         "tot_plt": "PLT 1日総量 (×10³)",
         "tot_rbc": "RBC 1日総量 (×10⁶)",
         "tot_wbc": "WBC 1日総量 (×10³)",
-        "tot_pla": "PLA / クラスター 1日総量 (count)",
         "sec2": "2. インタラクティブ比較",
         "sec2_cap": "初期状態では全データを表示しています。下の操作パネルで、見たい比較に絞り込んでください。",
         "param": "細胞パラメータ",
@@ -250,16 +289,13 @@ T = {
         "m_amt": "層あたりの細胞数",
         "m_count": "カウント",
         "measure_help": "濃度 = その層の 1 μL あたりの細胞数。割合 (%) = その日の総細胞数のうち、その層に含まれる割合。層あたりの細胞数 = その層の絶対細胞数 = 濃度 × 層の体積。",
-        "measure_help_pla": "PLA / クラスターは生のカウントのみ報告されるため、単位換算は行いません。",
         "sel_info": "比較を表示するには、少なくとも 1 つの日付と 1 つの分画を選択してください。",
         "sel_vals": "**現在の選択範囲の値**",
         "sec3": "3. 自動分析",
         "sec3_cap": "以下の項目は上記データから自動計算されたものです。解釈の出発点として扱い、臨床的な結論とはしないでください。",
         "i_process": "**RBC の一貫性（記述的な QC 指標）**：RBC の日間総量 CV は {cv:.1f}% で、RBC 1/2 層の RBC 濃度は {lo:.2f}–{hi:.2f} ×10⁶/μL の範囲です。これは観測された RBC 測定値の一貫性を示すものであり、これだけで採血・遠心・計数工程全体の信頼性を証明するものではありません。",
         "i_dist": "**{plain}**：7日間の平均で {layer0} が最も多く（{pct0:.1f}%）、次いで {layer1}（{pct1:.1f}%）です。",
-        "i_pla": "**PLA / クラスター**：総カウントのうち {layer0} が最も多く（{pct0:.1f}%）、次いで {layer1}（{pct1:.1f}%）です。",
         "i_shift": "**PLT の分布シフト**：Buffycoat 2 の血小板割合は {bc2_0:.2f}% から {bc2_1:.2f}% へ低下（約 {delta:+.1f} ポイント）し、一方 Buffycoat 3 は {bc3_0:.2f}% から {bc3_1:.2f}% へ上昇しました。7日間で最も明確な分布のドリフトです。血小板の密度変化、または凝集状態の変化によって、遠心時に血小板が下の層へ移動した可能性があります。",
-        "i_pltpla": "**Buffycoat 2 における PLT と PLA**：PLT 濃度は {plt0:.0f} から {plt1:.0f} ×10³/μL へ低下しましたが、PLA / クラスター数は {seq} で、対応する低下は見られません。つまり「血小板は減ったが、凝集は減っていない」ということです。これは血小板あたりの凝集傾向が高まっている可能性を漠然と示唆しますが、n = 7、小さな整数カウント（3–6）、反復測定なしという条件では、仮説生成にとどまります。",
         "i_var": "**日間変動（濃度の CV、上位 4 件）**：{items}。層の体積差が比較を歪めないよう、濃度で計算しています。",
         "i_var_item": "{c}（{l}）CV {v:.1f}%、{lo:.2f}–{hi:.2f}",
         "i_trend": "**Buffycoat 2 の PLT** は全体として {first:.0f} から {last:.0f} ×10³/μL へ低下しました（1回の採血あたり約 {slope:+.0f}）。{rebound} このような傾向は、処理時間やサンプルの古さを反映している可能性があり、確認する価値があります。",
@@ -272,11 +308,13 @@ T = {
         "exp_all": "7 日 × 8 分画のすべてを表示",
         "dl_all": "⬇ 層ごとのデータセット全体をダウンロード (CSV)",
         "dl_cur": "⬇ 現在の比較をダウンロード (CSV)",
-        "notes": "データの注意点と解釈",
-        "notes_body": """    - 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。
-    - 明示的な `Not detected` は 0 として扱っています。
-    - **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。
-    """,
+        "notes": "データの注意点",
+        "notes_body": (
+            "- 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。\n"
+            "- 明示的な `Not detected` は 0 として扱っています。\n"
+            "- ND / Not detected および特に指定のない希少細胞・PLT Aggregates の結果は 0 として記録しています。\n"
+            "- **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。"
+        ),
         "footer": "dbCBC · 細胞分画解析ダッシュボード · Python・Streamlit・Plotly で構築",
 
         "grouping_mode": "グループ化モード",
@@ -302,7 +340,16 @@ T = {
         "stat_desc": "**記述統計**",
         "stat_mean_dist": "**層ごとの平均分布 (%)**",
         "stat_highest": "**平均シェアが最大の層（記述的な濃縮指標）**",
-        "stat_pla": "**層ごとの PLA / クラスター数**",
+
+        "rare_param": "希少細胞・その他",
+        "rare_type_label": "希少細胞・その他の項目",
+        "legend_rare_series": "希少細胞の種類 · 分画",
+        "count_unit": "件数",
+        "rare_caption": "各色は「希少細胞の種類 · 分画」の組み合わせを表します。0 件のセルは凡例から除外されます。",
+        "rare_split_by_fraction": "分画ごとに分割（選択した各層を個別に表示）",
+
+        "sex_male": "男性",
+        "sex_female": "女性",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -317,19 +364,18 @@ T = {
         'kpi_day_help': '当前 KPI 卡片显示第 7 次（共 7 次）实验，即最新实验日期 11 月 30 日。',
         'sec1': '1. 完整数据概览',
         'sec1_cap': '每张热图展示全部 7 个日期 × 8 个分层。将鼠标悬停在单元格上可查看具体数值。',
+        'routine_title': '常规细胞分析',
         'heat_plt_conc': 'PLT 浓度 (×10³/μL)',
         'heat_plt_frac': 'PLT 总量占比 (%)',
         'heat_rbc_conc': 'RBC 浓度 (×10⁶/μL)',
         'heat_rbc_frac': 'RBC 总量占比 (%)',
         'heat_wbc_conc': 'WBC 浓度 (×10³/μL)',
         'heat_wbc_frac': 'WBC 总量占比 (%)',
-        'heat_pla': 'PLA / Cluster 计数',
         'daily': '每日细胞总量',
-        'daily_cap': 'PLT / RBC / WBC 数值摘录自原始报告的总量行。PLA / Cluster 为已记录分层的计数总和；若某日存在未记录分层，则该日结果可能是不完整汇总。',
+        'daily_cap': 'PLT / RBC / WBC 每日总量摘录自原始报告。',
         'tot_plt': 'PLT 每日总量 (×10³)',
         'tot_rbc': 'RBC 每日总量 (×10⁶)',
         'tot_wbc': 'WBC 每日总量 (×10³)',
-        'tot_pla': 'PLA / Cluster 每日总计 (个)',
         'sec2': '2. 交互式比较',
         'sec2_cap': '默认展示全部数据。您可以使用下方控件，聚焦于需要比较的数据。',
         'param': '细胞参数',
@@ -341,16 +387,13 @@ T = {
         'm_amt': '分层细胞总量',
         'm_count': '计数',
         'measure_help': '浓度 = 该分层每 μL 中的细胞数。占比 (%) = 该分层细胞数占当天总细胞数的比例。分层细胞总量 = 浓度 × 分层体积。',
-        'measure_help_pla': 'PLA / Cluster 仅提供原始计数，因此不进行单位换算。',
         'sel_info': '请至少选择一个日期和一个分层，以显示比较结果。',
         'sel_vals': '**当前选择的数据**',
         'sec3': '3. 自动分析',
         'sec3_cap': '以下内容由上方数据自动计算，仅作为进一步分析的参考，不应直接视为临床结论。',
         'i_process': '**RBC 一致性（描述性 QC 指标）**：RBC 每日总量的 CV 为 {cv:.1f}%；RBC 1/2 分层中的 RBC 浓度范围为 {lo:.2f}–{hi:.2f} ×10⁶/μL。该结果描述了当前 RBC 测量值的稳定程度，但不能单独证明整个采集、离心或计数流程均可靠。',
         'i_dist': '**{plain}**：在 7 天的平均分布中，{layer0} 占比最高（{pct0:.1f}%），其次为 {layer1}（{pct1:.1f}%）。',
-        'i_pla': '**PLA / Cluster**：总计数中，{layer0} 占比最高（{pct0:.1f}%），其次为 {layer1}（{pct1:.1f}%）。',
         'i_shift': '**PLT 分布变化**：Buffycoat 2 中的血小板占比从 {bc2_0:.2f}% 降至 {bc2_1:.2f}%（约 {delta:+.1f} 个百分点），而 Buffycoat 3 从 {bc3_0:.2f}% 升至 {bc3_1:.2f}%。这是 7 天内较明显的分布变化。可能与血小板密度或聚集状态变化有关，从而影响其在离心过程中的沉降位置。',
-        'i_pltpla': '**Buffycoat 2 中 PLT 与 PLA 的对比**：PLT 浓度从 {plt0:.0f} 降至 {plt1:.0f} ×10³/μL，但 PLA / Cluster 计数为 {seq}，未见同步下降。换言之，血小板数量减少，但聚集体计数没有相应减少。这可能提示单位血小板的聚集倾向上升；但由于 n = 7、计数值较小（3–6）且没有重复测量，目前只能作为待验证的假设。',
         'i_var': '**日间变异（浓度 CV，前 4 项）**：{items}。采用浓度计算，以避免不同分层体积影响比较。',
         'i_var_item': '{c} · {l}（CV {v:.1f}%，范围 {lo:.2f}–{hi:.2f}）',
         'i_trend': '**Buffycoat 2 中的 PLT** 总体从 {first:.0f} 降至 {last:.0f} ×10³/μL（每次采样平均变化约 {slope:+.0f}）。{rebound} 这一趋势可能与样本处理时间或样本存放时间有关，值得进一步核查。',
@@ -363,8 +406,13 @@ T = {
         'exp_all': '展开全部 7 天 × 8 个分层的数据',
         'dl_all': '⬇ 下载完整分层数据集 (CSV)',
         'dl_cur': '⬇ 下载当前比较结果 (CSV)',
-        'notes': '数据说明与结果解读',
-        'notes_body': '- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。',
+        'notes': '数据说明',
+        'notes_body': (
+            "- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n"
+            "- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n"
+            "- ND / Not detected 及未特别说明的稀有细胞、PLT Aggregates 结果均按 0 记录。\n"
+            "- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。"
+        ),
         'footer': 'dbCBC · 细胞分层分析 · Powered by Python, Streamlit & Plotly',
         'grouping_mode': '分组模式',
         'grouping_individual': '单独分层',
@@ -388,14 +436,23 @@ T = {
         'stat_desc': '**描述性统计**',
         'stat_mean_dist': '**各分层平均分布比例 (%)**',
         'stat_highest': '**平均占比最高的分层（描述性富集指标）**',
-        'stat_pla': '**各分层 PLA / Cluster 计数**',
+
+        'rare_param': '稀有细胞与其他项目',
+        'rare_type_label': '稀有细胞 / 其他项目',
+        'legend_rare_series': '稀有细胞类型 · 分层',
+        'count_unit': '计数',
+        'rare_caption': '每种颜色代表一个“稀有细胞类型 · 分层”组合；仅显示非零计数，为 0 的分层/日期不会出现在图例中。',
+        'rare_split_by_fraction': '按分层细分（分别显示所选各层）',
+
+        'sex_male': '男',
+        'sex_female': '女',
     },
 }
 
 t = T[lang]
 
 # -----------------------------
-# 侧边栏：语言 + 自定义 HTML 导航（滚动时自动高亮）
+# 侧边栏：语言 + 自定义 HTML 导航
 # -----------------------------
 nav_labels = [t["sec1"], t["sec2"], t["sec3"], t["sec4"]]
 section_anchors = ["section-1", "section-2", "section-3", "section-4"]
@@ -405,14 +462,10 @@ with st.sidebar:
     st.markdown(f"### 🧭 {t['nav_title']}")
     nav_html = '<div class="db-nav">'
     for label, anchor in zip(nav_labels, section_anchors):
-        nav_html += (
-            f'<a class="db-nav-link" data-target="{anchor}" href="#{anchor}">{label}</a>'
-        )
+        nav_html += f'<a class="db-nav-link" data-target="{anchor}" href="#{anchor}">{label}</a>'
     nav_html += "</div>"
     st.markdown(nav_html, unsafe_allow_html=True)
 
-    # 隐形组件：负责滚动高亮 + 点击平滑跳转
-    # 关键修复：检测滚动容器是否已经到底，若到底则强制最后一项高亮
     components.html(
         """
         <script>
@@ -420,20 +473,16 @@ with st.sidebar:
           function setup() {
             var doc = window.parent.document;
             var win = window.parent;
-
             var links = doc.querySelectorAll('.db-nav-link');
             if (!links.length) return false;
 
-            // 从某个 section 锚点往上找真正负责滚动的祖先容器
             function findScrollContainer(startEl) {
               var node = startEl ? startEl.parentElement : null;
               while (node && node !== doc.body && node !== doc.documentElement) {
                 var style = win.getComputedStyle(node);
                 var oy = style.overflowY;
                 if ((oy === 'auto' || oy === 'scroll') &&
-                    node.scrollHeight > node.clientHeight + 1) {
-                  return node;
-                }
+                    node.scrollHeight > node.clientHeight + 1) return node;
                 node = node.parentElement;
               }
               return null;
@@ -443,20 +492,14 @@ with st.sidebar:
               var anchor = doc.getElementById('section-1');
               var container = findScrollContainer(anchor);
               if (container) {
-                return {
-                  scrollTop: container.scrollTop,
-                  clientHeight: container.clientHeight,
-                  scrollHeight: container.scrollHeight,
-                  container: container
-                };
+                return { scrollTop: container.scrollTop, clientHeight: container.clientHeight,
+                         scrollHeight: container.scrollHeight, container: container };
               }
               var se = doc.scrollingElement || doc.documentElement;
-              return {
-                scrollTop: win.pageYOffset || se.scrollTop || 0,
-                clientHeight: win.innerHeight || 800,
-                scrollHeight: Math.max(doc.body.scrollHeight, se.scrollHeight || 0),
-                container: null
-              };
+              return { scrollTop: win.pageYOffset || se.scrollTop || 0,
+                       clientHeight: win.innerHeight || 800,
+                       scrollHeight: Math.max(doc.body.scrollHeight, se.scrollHeight || 0),
+                       container: null };
             }
 
             function updateActive() {
@@ -467,26 +510,18 @@ with st.sidebar:
               if (!items.length) return;
 
               var info = getScrollInfo();
-              // 到底（留 4px 容差），强制高亮最后一块
               var atBottom = (info.scrollTop + info.clientHeight) >= (info.scrollHeight - 4);
-
               var best;
-              if (atBottom) {
-                best = items[items.length - 1];
-              } else {
-                // 参考线相对于滚动容器的可视区域，而不是 window
-                var containerTop = info.container
-                  ? info.container.getBoundingClientRect().top
-                  : 0;
+              if (atBottom) { best = items[items.length - 1]; }
+              else {
+                var containerTop = info.container ? info.container.getBoundingClientRect().top : 0;
                 var refLineAbs = containerTop + info.clientHeight * 0.25;
-
                 best = items[0];
                 for (var i = 0; i < items.length; i++) {
                   var rect = items[i].el.getBoundingClientRect();
                   if (rect.top <= refLineAbs) best = items[i];
                 }
               }
-
               items.forEach(function(x) {
                 if (x === best) x.link.classList.add('db-active');
                 else x.link.classList.remove('db-active');
@@ -494,22 +529,17 @@ with st.sidebar:
             }
             win.__dbNavUpdateActive = updateActive;
 
-            // 点击平滑跳转（事件委托，只绑一次）
             if (!doc.__dbNavClickBound) {
               doc.addEventListener('click', function(e) {
-                var link = (e.target && e.target.closest)
-                  ? e.target.closest('.db-nav-link') : null;
+                var link = (e.target && e.target.closest) ? e.target.closest('.db-nav-link') : null;
                 if (!link) return;
                 e.preventDefault();
                 var target = doc.getElementById(link.getAttribute('data-target'));
-                if (target) {
-                  target.scrollIntoView({behavior: 'smooth', block: 'start'});
-                }
+                if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
               });
               doc.__dbNavClickBound = true;
             }
 
-            // 滚动 / resize 只绑一次（capture 捕获所有滚动容器）
             if (!win.__dbNavScrollBound) {
               doc.addEventListener('scroll', function() {
                 if (win.__dbNavUpdateActive) win.__dbNavUpdateActive();
@@ -537,7 +567,7 @@ with st.sidebar:
     )
 
 # -----------------------------
-# 把这些数据整理成一张大表
+# 数据大表
 # -----------------------------
 records = []
 for di, date in enumerate(DATES):
@@ -549,17 +579,16 @@ for di, date in enumerate(DATES):
         }
         for metric, matrix in DATA.items():
             row[metric] = matrix[di][li]
+        for metric, matrix in RARE_CELL_DATA.items():
+            row[metric] = matrix[di][li]
+        for metric, matrix in OTHER_DATA.items():
+            row[metric] = matrix[di][li]
         row["PLT amount (×10³ cells)"] = DATA["PLT concentration"][di][li] * VOLUMES[layer]
         row["RBC amount (×10⁶ cells)"] = DATA["RBC concentration"][di][li] * VOLUMES[layer]
         row["WBC amount (×10³ cells)"] = DATA["WBC concentration"][di][li] * VOLUMES[layer]
         records.append(row)
 
 df = pd.DataFrame(records)
-
-pla_daily_total = [
-    float(np.nansum(np.array(row, dtype=float)))
-    for row in DATA["PLA / Cluster count"]
-]
 
 # -----------------------------
 # 页面样式
@@ -576,6 +605,9 @@ st.markdown("""
 [data-testid="stMetricLabel"] { color:var(--muted); font-size:.82rem; font-weight:600; }
 [data-testid="stMetricValue"] { color:var(--ink); font-weight:700; letter-spacing:-.025em; }
 .small-note { color:var(--muted); font-size:.88rem; }
+.sample-info-card { background: #FFFFFF; border: 1px solid #E4EAF1; border-radius: 10px; padding: 12px 14px; min-height: 68px; }
+.sample-info-label { color: #718096; font-size: 0.78rem; margin-bottom: 5px; }
+.sample-info-value { color: #243447; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
 .section-banner { display:flex; align-items:center; gap:12px; padding:13px 17px; margin:30px 0 15px; background:#FFFFFF; border:1px solid var(--line); border-left:4px solid var(--section-accent); border-radius:10px; box-shadow:0 2px 8px rgba(20,42,70,.025); }
 .section-icon { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:9px; background:#F1F5F9; font-size:17px; }
 .section-heading { color:var(--ink); font-size:1.16rem; font-weight:700; letter-spacing:-.015em; }
@@ -583,15 +615,12 @@ h1 { color:var(--ink); letter-spacing:-.035em; font-weight:750; }
 h2,h3 { color:var(--ink); letter-spacing:-.02em; }
 .stCaption, [data-testid="stCaptionContainer"] { color:var(--muted); }
 .stButton > button, .stDownloadButton > button { border-radius:8px; border:1px solid #D7E0E9; font-weight:600; }
-.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] { background:#245F7A; border-color:#245F7A; }
 [data-testid="stDataFrame"], [data-testid="stTable"] { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
 [data-testid="stExpander"] { background:#FFFFFF; border:1px solid var(--line); border-radius:10px; }
-[data-testid="stSelectbox"] label, [data-testid="stMultiSelect"] label, [data-testid="stRadio"] label { color:#34445A; font-weight:600; }
+[data-testid="stSelectbox"] label, [data-testid="stMultiSelect"] label, [data-testid="stRadio"] label, [data-testid="stCheckbox"] label { color:#34445A; font-weight:600; }
 hr { border-color:var(--line); }
-/* Hide Streamlit deploy / repository shortcuts */
 [data-testid="stAppDeployButton"] { display:none !important; }
 header a[href*="github.com"] { display:none !important; }
-/* Sidebar section navigation */
 .db-nav { display:flex; flex-direction:column; gap:5px; margin-top:5px; }
 .db-nav-link { display:block; padding:9px 12px; border-radius:7px; color:#526176 !important; text-decoration:none !important; font-size:.88rem; line-height:1.4; border-left:3px solid transparent; transition:all .15s ease; cursor:pointer; }
 .db-nav-link:hover { background:#F3F6F9; color:#1D4660 !important; }
@@ -603,16 +632,30 @@ header a[href*="github.com"] { display:none !important; }
 st.title(t["title"])
 st.caption(t["subtitle"])
 
+sample_labels = {
+    "en": ["Sample ID", "Age", "Sex", "Hct", "Received date & time"],
+    "zh": ["样本编号", "年龄", "性别", "Hct", "接收日期和时间"],
+    "ja": ["サンプル ID", "年齢", "性別", "Hct", "受領日時"],
+}[lang]
+sex_display = t["sex_male"] if SAMPLE_INFO["sex_key"] == "male" else t["sex_female"]
+si_cols = st.columns([1.0, 0.65, 0.65, 0.65, 1.7])
+si_values = [SAMPLE_INFO["sample_id"], SAMPLE_INFO["age"], sex_display, SAMPLE_INFO["hct"], SAMPLE_INFO["received_datetime"]]
+for col, label, value in zip(si_cols, sample_labels, si_values):
+    with col:
+        st.markdown(
+            f'<div class="sample-info-card"><div class="sample-info-label">{label}</div>'
+            f'<div class="sample-info-value">{value}</div></div>',
+            unsafe_allow_html=True,
+        )
+
 
 def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
-    """Clean, restrained section header with a consistent accent system."""
     return f"""
     <div class="section-banner" style="--section-accent:{c1};">
         <span class="section-icon">{emoji}</span>
         <span class="section-heading">{title}</span>
     </div>
     """
-
 
 
 # =========================================================
@@ -629,6 +672,8 @@ k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
 k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
 k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
 
+# ---------- 常规细胞分析 ----------
+st.markdown(f"### 🧫 {t['routine_title']}")
 st.caption(t["sec1_cap"])
 
 heatmap_specs = [
@@ -638,7 +683,6 @@ heatmap_specs = [
     ("RBC fraction (%)", t["heat_rbc_frac"], "Reds"),
     ("WBC concentration", t["heat_wbc_conc"], "Greens"),
     ("WBC fraction (%)", t["heat_wbc_frac"], "Greens"),
-    ("PLA / Cluster count", t["heat_pla"], "Purples"),
 ]
 
 for start in [0, 2, 4]:
@@ -653,7 +697,7 @@ for start in [0, 2, 4]:
                 y=[d[5:] for d in DATES],
                 colorscale=colorscale,
                 colorbar=dict(title=UNITS[metric], thickness=12),
-                hovertemplate={"en": "Date: %{y}<br>Fraction: %{x}<br>Value: %{z}<extra></extra>", "ja": "日付: %{y}<br>分画: %{x}<br>値: %{z}<extra></extra>", "zh": "日期：%{y}<br>分层：%{x}<br>数值：%{z}<extra></extra>"}[lang],
+                hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Value: %{z}<extra></extra>",
                 zmin=0,
                 connectgaps=False,
             ))
@@ -675,25 +719,6 @@ for start in [0, 2, 4]:
                         )
             st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-# 最后这张热图单独占满一行
-metric, title, colorscale = heatmap_specs[-1]
-matrix = np.array(DATA[metric], dtype=float)
-fig = go.Figure(data=go.Heatmap(
-    z=matrix, x=LAYERS, y=[d[5:] for d in DATES], colorscale=colorscale,
-    colorbar=dict(title="count", thickness=12),
-    hovertemplate={"en": "Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>", "ja": "日付: %{y}<br>分画: %{x}<br>カウント: %{z}<extra></extra>", "zh": "日期：%{y}<br>分层：%{x}<br>计数：%{z}<extra></extra>"}[lang],
-    zmin=0
-))
-fig.update_layout(title=title, height=300, margin=dict(l=55, r=20, t=50, b=85),
-                  xaxis=dict(tickangle=-35, title="Fraction"),
-                  yaxis=dict(title="Date", autorange="reversed"))
-for yi, row in enumerate(matrix):
-    for xi, val in enumerate(row):
-        if np.isfinite(val):
-            fig.add_annotation(x=LAYERS[xi], y=DATES[yi][5:], text=f"{val:g}",
-                               showarrow=False, font=dict(size=9, color="#17202a"))
-st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
-
 # 每日总量
 st.subheader(t["daily"])
 st.caption(t["daily_cap"])
@@ -701,9 +726,8 @@ total_specs = [
     ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
     ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
     ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
-    ("PLA / Cluster", pla_daily_total, "#7B5EA7", t["tot_pla"]),
 ]
-total_cols = st.columns(4)
+total_cols = st.columns(3)
 for col, (cell, vals, color, title) in zip(total_cols, total_specs):
     fig = px.bar(
         pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
@@ -712,8 +736,100 @@ for col, (cell, vals, color, title) in zip(total_cols, total_specs):
         text_auto=".3s"
     )
     fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
-    fig.update_layout(template="plotly_white", font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=11), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF", height=280, margin=dict(l=15, r=15, t=55, b=25))
+    fig.update_layout(template="plotly_white", font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=11),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
+                      height=280, margin=dict(l=15, r=15, t=55, b=25))
     col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+
+# ---------- 稀有细胞分析与其他发现 ----------
+rare_title = {
+    "en": "Rare cell analysis & other findings",
+    "zh": "稀有细胞分析与其他发现",
+    "ja": "希少細胞分析・その他の所見",
+}[lang]
+rare_caption = {
+    "en": "Counts are shown by date and fraction. ND / Not detected is represented as 0.",
+    "zh": "按实验日期和分层展示检出数量。ND / Not detected 统一按 0 处理。",
+    "ja": "日付・分画ごとの検出数を表示します。ND / Not detected は 0 として扱います。",
+}[lang]
+st.markdown(f"### 🧬 {rare_title}")
+st.caption(rare_caption)
+
+rare_totals = {
+    name: [int(np.nansum(np.asarray(row, dtype=float))) for row in matrix]
+    for name, matrix in RARE_CELL_DATA.items()
+}
+rare_cols = st.columns(len(RARE_CELL_DATA))
+for col, (name, daily_values) in zip(rare_cols, rare_totals.items()):
+    with col:
+        st.metric(name, f"{sum(daily_values):,}", help={
+            "en": "Sum of recorded counts across all dates and fractions.",
+            "zh": "所有日期、所有分层的累计检出数量。",
+            "ja": "全日付・全分画の検出数合計。",
+        }[lang])
+
+rare_tab, other_tab = st.tabs({
+    "en": ["Rare cells", "Other"],
+    "zh": ["稀有细胞", "其他项目"],
+    "ja": ["希少細胞", "その他"],
+}[lang])
+with rare_tab:
+    rare_metric = st.selectbox(
+        {"en": "Rare-cell parameter", "zh": "稀有细胞项目", "ja": "希少細胞項目"}[lang],
+        list(RARE_CELL_DATA.keys()), key="rare_cell_metric"
+    )
+    rare_matrix = np.asarray(RARE_CELL_DATA[rare_metric], dtype=float)
+    left, right = st.columns([1.35, 1])
+    with left:
+        rare_fig = go.Figure(go.Heatmap(
+            z=rare_matrix, x=LAYERS, y=[d[5:] for d in DATES],
+            colorscale="Purples", zmin=0,
+            colorbar=dict(title={"en": "Count", "zh": "数量", "ja": "個数"}[lang]),
+            hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>"
+        ))
+        rare_fig.update_layout(
+            title=rare_metric, template="plotly_white", height=350,
+            margin=dict(l=35, r=15, t=50, b=90),
+            xaxis=dict(tickangle=-35), yaxis=dict(autorange="reversed"),
+            font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A")
+        )
+        st.plotly_chart(rare_fig, use_container_width=True, config={"displaylogo": False})
+    with right:
+        layer_totals = rare_matrix.sum(axis=0)
+        layer_df = pd.DataFrame({"Fraction": LAYERS, "Count": layer_totals})
+        layer_fig = px.bar(layer_df, x="Fraction", y="Count", text_auto=True,
+                           title={"en": "Total count by fraction", "zh": "各分层累计检出数量", "ja": "分画別の累計検出数"}[lang],
+                           color_discrete_sequence=["#7B5EA7"])
+        layer_fig.update_layout(template="plotly_white", height=350, margin=dict(l=15, r=15, t=50, b=90),
+                                xaxis_tickangle=-35, font=dict(family="Inter, Arial, sans-serif", size=11))
+        st.plotly_chart(layer_fig, use_container_width=True, config={"displaylogo": False})
+    rare_table_rows = []
+    for di, date in enumerate(DATES):
+        for li, layer in enumerate(LAYERS):
+            rare_table_rows.append({"Date": date, "Fraction": layer,
+                                    **{key: int(value[di][li]) for key, value in RARE_CELL_DATA.items()}})
+    st.dataframe(pd.DataFrame(rare_table_rows), use_container_width=True, hide_index=True)
+with other_tab:
+    other_name = "PLT Aggregates"
+    other_matrix = np.asarray(OTHER_DATA[other_name], dtype=float)
+    other_daily = pd.DataFrame({"Date": [d[5:] for d in DATES], "Count": other_matrix.sum(axis=1)})
+    other_layer = pd.DataFrame({"Fraction": LAYERS, "Count": other_matrix.sum(axis=0)})
+    oc1, oc2 = st.columns(2)
+    with oc1:
+        fig_other_day = px.bar(other_daily, x="Date", y="Count", text_auto=True,
+                               title={"en": "PLT Aggregates by date", "zh": "PLT Aggregates 每日检出数量", "ja": "PLT Aggregates 日別検出数"}[lang],
+                               color_discrete_sequence=["#C76D54"])
+        fig_other_day.update_layout(template="plotly_white", height=320, margin=dict(l=15, r=15, t=50, b=25))
+        st.plotly_chart(fig_other_day, use_container_width=True, config={"displaylogo": False})
+    with oc2:
+        fig_other_layer = px.bar(other_layer, x="Fraction", y="Count", text_auto=True,
+                                 title={"en": "PLT Aggregates by fraction", "zh": "PLT Aggregates 各分层检出数量", "ja": "PLT Aggregates 分画別検出数"}[lang],
+                                 color_discrete_sequence=["#C76D54"])
+        fig_other_layer.update_layout(template="plotly_white", height=320, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
+        st.plotly_chart(fig_other_layer, use_container_width=True, config={"displaylogo": False})
+    other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
+                  for di, date in enumerate(DATES) for li, layer in enumerate(LAYERS)]
+    st.dataframe(pd.DataFrame(other_rows), use_container_width=True, hide_index=True)
 
 # =========================================================
 # Section 2 · Interactive comparison
@@ -726,16 +842,22 @@ c1, c2, c3 = st.columns([1.15, 1.2, 1.5])
 with c1:
     parameter = st.selectbox(
         t["param"],
-        ["PLT", "RBC", "WBC", "PLA / Cluster"],
+        ["PLT", "RBC", "WBC", t["rare_param"]],
         index=0
     )
+
+is_rare = (parameter == t["rare_param"])
+plot_df = pd.DataFrame()
+forward_order = []
+category_name = ""
+x_col = "Date"
+x_axis_title = t["chart_x_axis"]
+
 with c2:
-    if parameter == "PLA / Cluster":
+    if is_rare:
         measure = "Count"
-        st.selectbox(
-            t["measure"], [t["m_count"]], disabled=True,
-            help=t["measure_help_pla"]
-        )
+        st.markdown(f"**{t['measure']}**")
+        st.caption(t["count_unit"])
     else:
         measure_label = st.selectbox(
             t["measure"],
@@ -749,113 +871,160 @@ with c2:
             t["m_frac"]: "Fraction (%)",
             t["m_amt"]: "Layer amount",
         }[measure_label]
+
 with c3:
     selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
-grouping_mode = st.radio(
-    t["grouping_mode"],
-    [t["grouping_individual"], t["grouping_preset"], t["grouping_custom"]],
-    horizontal=True,
-    index=0,
-    key="comparison_grouping_mode",
-)
 
-if grouping_mode == t["grouping_individual"]:
-    selected_categories = st.multiselect(
-        t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
+def get_rare_matrix(name):
+    return RARE_CELL_DATA[name] if name in RARE_CELL_DATA else OTHER_DATA[name]
+
+
+if is_rare:
+    RARE_OPTIONS = ["PLAs", "Microemboli", "CTC/CTM", "PLT Aggregates"]
+    rc1, rc2 = st.columns([1.5, 1.5])
+    with rc1:
+        selected_rare = st.multiselect(
+            t["rare_type_label"], RARE_OPTIONS, default=RARE_OPTIONS,
+            key="rare_cell_selection"
+        )
+    with rc2:
+        selected_rare_layers = st.multiselect(
+            t["layers"], LAYERS, default=LAYERS, key="rare_layers"
+        )
+    split_by_fraction = st.checkbox(
+        t["rare_split_by_fraction"], value=True, key="rare_split_by_fraction_toggle"
     )
-    category_name = "Layer"
-    category_groups = {layer: [layer] for layer in selected_categories}
-else:
-    if grouping_mode == t["grouping_preset"]:
-        category_groups = {
-            "Plasma": ["Plasma 1", "Plasma 2"],
-            "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-            "RBC": ["RBC 1", "RBC 2"],
-        }
+    st.caption(t["rare_caption"])
+
+    selected_rare_layers_sorted = [l for l in LAYERS if l in selected_rare_layers]
+    rare_layer_indices = [LAYERS.index(l) for l in selected_rare_layers_sorted]
+
+    category_name = "Series"
+    y_unit = t["count_unit"]
+
+    if split_by_fraction:
+        forward_order = [f"{r} · {l}" for r in selected_rare for l in selected_rare_layers_sorted]
     else:
-        st.caption(t["custom_group_caption"])
-        cg1, cg2, cg3 = st.columns(3)
-        with cg1:
-            custom_a = st.multiselect(
-                t["custom_group_a"], LAYERS,
-                default=["Plasma 1", "Plasma 2"], key="comparison_custom_a"
-            )
-        with cg2:
-            custom_b = st.multiselect(
-                t["custom_group_b"], LAYERS,
-                default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
-                key="comparison_custom_b"
-            )
-        with cg3:
-            custom_c = st.multiselect(
-                t["custom_group_c"], LAYERS,
-                default=["RBC 1", "RBC 2"], key="comparison_custom_c"
-            )
-        category_groups = {
-            name: members for name, members in {
-                "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
-            }.items() if members
-        }
-    category_name = "Group"
+        forward_order = list(selected_rare)
 
-# 统一生成绘图数据
-plot_rows = []
-for date in selected_dates:
-    di = DATES.index(date)
-    for category, members in category_groups.items():
-        indices = [LAYERS.index(layer) for layer in members]
-
-        if grouping_mode == t["grouping_individual"]:
-            li = indices[0]
-            if parameter == "PLA / Cluster":
-                value = DATA["PLA / Cluster count"][di][li]
-            elif measure == "Concentration":
-                value = DATA[f"{parameter} concentration"][di][li]
-            elif measure == "Fraction (%)":
-                value = DATA[f"{parameter} fraction (%)"][di][li]
+    plot_rows = []
+    for date in selected_dates:
+        di = DATES.index(date)
+        for rare_name in selected_rare:
+            matrix = get_rare_matrix(rare_name)
+            if split_by_fraction:
+                for li in rare_layer_indices:
+                    value = float(matrix[di][li])
+                    if value > 0:
+                        plot_rows.append({
+                            "Date": date[5:],
+                            "Series": f"{rare_name} · {LAYERS[li]}",
+                            "Value": value,
+                        })
             else:
-                concentration = DATA[f"{parameter} concentration"][di][li]
-                value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
-        elif parameter == "PLA / Cluster":
-            vals = np.array([DATA["PLA / Cluster count"][di][i] for i in indices], dtype=float)
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
-        elif measure == "Concentration":
-            vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
-            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
-            valid = np.isfinite(vals)
-            value = (
-                float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid]))
-                if valid.any() else np.nan
-            )
-        elif measure == "Fraction (%)":
-            vals = np.array([DATA[f"{parameter} fraction (%)"][di][i] for i in indices], dtype=float)
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+                value = float(sum(matrix[di][i] for i in rare_layer_indices))
+                if value > 0:
+                    plot_rows.append({
+                        "Date": date[5:],
+                        "Series": rare_name,
+                        "Value": value,
+                    })
+    plot_df = pd.DataFrame(plot_rows, columns=["Date", "Series", "Value"])
+
+else:
+    grouping_mode = st.radio(
+        t["grouping_mode"],
+        [t["grouping_individual"], t["grouping_preset"], t["grouping_custom"]],
+        horizontal=True,
+        index=0,
+        key="comparison_grouping_mode",
+    )
+
+    if grouping_mode == t["grouping_individual"]:
+        selected_categories = st.multiselect(
+            t["layers"], LAYERS, default=LAYERS, key="comparison_layers"
+        )
+        category_name = "Layer"
+        category_groups = {layer: [layer] for layer in selected_categories}
+        forward_order = [l for l in LAYERS if l in selected_categories]
+    else:
+        if grouping_mode == t["grouping_preset"]:
+            category_groups = {
+                "Plasma": ["Plasma 1", "Plasma 2"],
+                "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                "RBC": ["RBC 1", "RBC 2"],
+            }
+            forward_order = ["Plasma", "Buffycoat", "RBC"]
         else:
-            vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
-            volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
-            valid = np.isfinite(vals)
-            value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
+            st.caption(t["custom_group_caption"])
+            cg1, cg2, cg3 = st.columns(3)
+            with cg1:
+                custom_a = st.multiselect(t["custom_group_a"], LAYERS,
+                    default=["Plasma 1", "Plasma 2"], key="comparison_custom_a")
+            with cg2:
+                custom_b = st.multiselect(t["custom_group_b"], LAYERS,
+                    default=["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
+                    key="comparison_custom_b")
+            with cg3:
+                custom_c = st.multiselect(t["custom_group_c"], LAYERS,
+                    default=["RBC 1", "RBC 2"], key="comparison_custom_c")
+            category_groups = {
+                name: members for name, members in {
+                    "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
+                }.items() if members
+            }
+            forward_order = [g for g in ["Group A", "Group B", "Group C"] if g in category_groups]
+        category_name = "Group"
 
-        plot_rows.append({
-            "Date": date[5:],
-            category_name: category,
-            "Value": value
-        })
+    plot_rows = []
+    for date in selected_dates:
+        di = DATES.index(date)
+        for category, members in category_groups.items():
+            indices = [LAYERS.index(layer) for layer in members]
 
-plot_df = pd.DataFrame(plot_rows)
+            if grouping_mode == t["grouping_individual"]:
+                li = indices[0]
+                if measure == "Concentration":
+                    value = DATA[f"{parameter} concentration"][di][li]
+                elif measure == "Fraction (%)":
+                    value = DATA[f"{parameter} fraction (%)"][di][li]
+                else:
+                    concentration = DATA[f"{parameter} concentration"][di][li]
+                    value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
+            elif measure == "Concentration":
+                vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
+                volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+                valid = np.isfinite(vals)
+                value = float(np.sum(vals[valid] * volumes[valid]) / np.sum(volumes[valid])) if valid.any() else np.nan
+            elif measure == "Fraction (%)":
+                vals = np.array([DATA[f"{parameter} fraction (%)"][di][i] for i in indices], dtype=float)
+                value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
+            else:
+                vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
+                volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
+                valid = np.isfinite(vals)
+                value = float(np.sum(vals[valid] * volumes[valid])) if valid.any() else np.nan
+
+            plot_rows.append({
+                "Date": date[5:],
+                category_name: category,
+                "Value": value
+            })
+
+    plot_df = pd.DataFrame(plot_rows)
+
+    if measure == "Concentration":
+        y_unit = UNITS[f"{parameter} concentration"]
+    elif measure == "Fraction (%)":
+        y_unit = "%"
+    else:
+        y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
+
 group_df = plot_df.copy()
 st.session_state["comparison_export_df"] = plot_df.copy()
 
-if parameter == "PLA / Cluster":
-    y_unit = "count"
-elif measure == "Concentration":
-    y_unit = UNITS[f"{parameter} concentration"]
-elif measure == "Fraction (%)":
-    y_unit = "%"
-else:
-    y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
-
+# ---------------- 绘图 ----------------
 chart_style = st.radio(
     t["chart_type"],
     [t["chart_grouped"], t["chart_stacked"], t["chart_pct"]],
@@ -867,34 +1036,51 @@ chart_style = st.radio(
 if plot_df.empty:
     st.info(t["sel_info"])
 else:
-    chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
+    chart_title = f"{parameter} · {measure}"
     chart_df = plot_df.copy()
     if chart_style == t["chart_pct"]:
-        totals = chart_df.groupby("Date")["Value"].transform("sum")
+        totals = chart_df.groupby(x_col)["Value"].transform("sum")
         chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
         chart_y_unit = "% of selected categories"
         chart_mode = "stack"
-        if parameter != "PLA / Cluster" and measure == "Concentration":
+        if measure == "Concentration" and not is_rare:
             st.warning(t["chart_pct_warn"])
     else:
         chart_y_unit = y_unit
         chart_mode = "group" if chart_style == t["chart_grouped"] else "stack"
 
+    if chart_style in [t["chart_stacked"], t["chart_pct"]]:
+        plot_category_orders = {
+            "Date": [d[5:] for d in DATES],
+            category_name: list(reversed(forward_order)),
+        }
+        legend_traceorder = "reversed"
+    else:
+        plot_category_orders = {
+            "Date": [d[5:] for d in DATES],
+            category_name: list(forward_order),
+        }
+        legend_traceorder = "normal"
+
     fig = px.bar(
-        chart_df, x="Date", y="Value", color=category_name,
+        chart_df, x=x_col, y="Value", color=category_name,
         barmode=chart_mode,
-        category_orders={"Date": [d[5:] for d in DATES]},
-        title=chart_title
+        category_orders=plot_category_orders,
+        title=chart_title,
     )
     fig.update_layout(
         template="plotly_white",
         font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=12),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
         height=540,
-        xaxis_title=t["chart_x_axis"],
+        xaxis_title=x_axis_title,
         yaxis_title=chart_y_unit,
         hovermode="x unified",
-        legend_title=t["legend_fraction"] if category_name == "Layer" else t["legend_group"],
+        legend_title=(
+            t["legend_fraction"] if category_name == "Layer"
+            else (t["legend_rare_series"] if category_name == "Series" else t["legend_group"])
+        ),
+        legend_traceorder=legend_traceorder,
         bargap=0.18,
         margin=dict(l=20, r=20, t=65, b=30),
     )
@@ -904,8 +1090,11 @@ else:
     st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
     st.markdown(t["sel_vals"])
-    pivot = plot_df.pivot(index="Date", columns=category_name, values="Value")
-    pivot = pivot.reindex([d[5:] for d in selected_dates])
+    pivot = plot_df.pivot_table(index=x_col, columns=category_name, values="Value", aggfunc="sum")
+    if x_col == "Date":
+        pivot = pivot.reindex([d[5:] for d in selected_dates])
+    order_cols = [c for c in forward_order if c in pivot.columns]
+    pivot = pivot.reindex(columns=order_cols)
     st.dataframe(pivot, use_container_width=True)
 
 # =========================================================
@@ -934,17 +1123,6 @@ for cell, plain in plain_names:
         layer1=LAYERS[order[1]], pct1=mean_by_layer[order[1]],
     ))
 
-pla = np.array(DATA["PLA / Cluster count"], dtype=float)
-pla_by_layer = np.nansum(pla, axis=0)
-pla_total = pla_by_layer.sum()
-if pla_total > 0:
-    pla_share = pla_by_layer / pla_total * 100
-    order = np.argsort(pla_share)[::-1]
-    insights.append(t["i_pla"].format(
-        layer0=LAYERS[order[0]], pct0=pla_share[order[0]],
-        layer1=LAYERS[order[1]], pct1=pla_share[order[1]],
-    ))
-
 plt_frac = np.array(DATA["PLT fraction (%)"], dtype=float)
 bc2 = plt_frac[:, 3]
 bc3 = plt_frac[:, 4]
@@ -953,36 +1131,33 @@ insights.append(t["i_shift"].format(
     bc3_0=bc3[0], bc3_1=bc3[-1],
 ))
 
-plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
-pla_bc2 = [row[3] for row in DATA["PLA / Cluster count"]]
-pla_bc2_txt = ", ".join("NA" if v is None else str(v) for v in pla_bc2)
-insights.append(t["i_pltpla"].format(
-    plt0=plt_bc2[0], plt1=plt_bc2[-1], seq=pla_bc2_txt,
-))
-
-cv_rows = []
+cv_records = []
 for cell in ["PLT", "RBC", "WBC"]:
-    m = np.array(DATA[f"{cell} concentration"], dtype=float)
+    matrix = np.array(DATA[f"{cell} concentration"], dtype=float)
     for li, layer in enumerate(LAYERS):
-        col = m[:, li]
-        mean = np.nanmean(col)
-        if mean == 0 or not np.isfinite(mean):
-            continue
-        cv = np.nanstd(col, ddof=1) / mean * 100
-        cv_rows.append((cell, layer, cv, np.nanmin(col), np.nanmax(col)))
-cv_rows.sort(key=lambda r: r[2], reverse=True)
-top = cv_rows[:4]
+        vals = matrix[:, li]
+        vals = vals[np.isfinite(vals)]
+        if len(vals) > 1:
+            mean_v = float(np.mean(vals))
+            if mean_v != 0:
+                cv_records.append({
+                    "c": f"{cell} concentration",
+                    "l": layer,
+                    "v": float(np.std(vals, ddof=1) / mean_v * 100),
+                    "lo": float(vals.min()),
+                    "hi": float(vals.max()),
+                })
+cv_records.sort(key=lambda r: r["v"], reverse=True)
 var_items = "; ".join(
-    t["i_var_item"].format(c=c, l=l, v=v, lo=lo, hi=hi)
-    for c, l, v, lo, hi in top
+    t["i_var_item"].format(c=r["c"], l=r["l"], v=r["v"], lo=r["lo"], hi=r["hi"])
+    for r in cv_records[:4]
 )
 insights.append(t["i_var"].format(items=var_items))
 
+plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
 slope = np.polyfit(np.arange(len(DATES)), plt_bc2, 1)[0]
-rebounds = [
-    (DATES[i][5:], plt_bc2[i])
-    for i in range(1, len(plt_bc2)) if plt_bc2[i] > plt_bc2[i - 1]
-]
+rebounds = [(DATES[i][5:], plt_bc2[i])
+            for i in range(1, len(plt_bc2)) if plt_bc2[i] > plt_bc2[i - 1]]
 rebound_txt = ""
 if rebounds:
     rebound_txt = t["i_rebound"].format(
@@ -998,7 +1173,6 @@ insights.append(t["i_comp"].format(rbc=rbc_bc2.mean(), wbc=wbc_bc2.mean()))
 
 st.markdown("\n".join(f"- {s}" for s in insights))
 
-# 结构化统计（供折叠表格和导出使用）
 summary_rows = []
 for cell in ["PLT", "RBC", "WBC"]:
     for metric_suffix, metric_label in [("concentration", "Concentration"), ("fraction (%)", "Fraction (%)")]:
@@ -1013,8 +1187,9 @@ for cell in ["PLT", "RBC", "WBC"]:
             cv_v = float(sd_v / mean_v * 100) if len(values) > 1 and mean_v != 0 else np.nan
             summary_rows.append({
                 "Parameter": cell, "Measurement": metric_label, "Layer": layer,
-                "N available": len(values), "Mean": mean_v, "Minimum": float(np.min(values)),
-                "Maximum": float(np.max(values)), "SD": sd_v, "CV (%)": cv_v
+                "N available": len(values), "Mean": mean_v,
+                "Minimum": float(np.min(values)), "Maximum": float(np.max(values)),
+                "SD": sd_v, "CV (%)": cv_v,
             })
 summary_df = pd.DataFrame(summary_rows)
 
@@ -1023,7 +1198,8 @@ for cell in ["PLT", "RBC", "WBC"]:
     matrix = np.array(DATA[f"{cell} fraction (%)"], dtype=float)
     means = np.nanmean(matrix, axis=0)
     for li, layer in enumerate(LAYERS):
-        proportion_rows.append({"Parameter": cell, "Layer": layer, "Mean fraction (%)": float(means[li])})
+        proportion_rows.append({"Parameter": cell, "Layer": layer,
+                                "Mean fraction (%)": float(means[li])})
 proportion_df = pd.DataFrame(proportion_rows)
 enrichment_rows = []
 for cell in ["PLT", "RBC", "WBC"]:
@@ -1033,16 +1209,7 @@ for cell in ["PLT", "RBC", "WBC"]:
                             "Mean fraction (%)": best["Mean fraction (%)"]})
 enrichment_df = pd.DataFrame(enrichment_rows)
 
-pla_arr = np.array(DATA["PLA / Cluster count"], dtype=float)
-pla_rows = []
-for li, layer in enumerate(LAYERS):
-    vals = pla_arr[:, li]
-    pla_rows.append({"Parameter": "PLA / Cluster", "Layer": layer,
-                     "Total observed count": float(np.nansum(vals)),
-                     "Available observations": int(np.isfinite(vals).sum())})
-pla_summary_df = pd.DataFrame(pla_rows)
 
-# 折叠展示四个统计表格
 with st.expander(t["stat_report_title"], expanded=False):
     st.caption(t["stat_report_cap"])
     st.markdown(t["stat_desc"])
@@ -1051,8 +1218,6 @@ with st.expander(t["stat_report_title"], expanded=False):
     st.dataframe(proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)"), use_container_width=True)
     st.markdown(t["stat_highest"])
     st.dataframe(enrichment_df, use_container_width=True, hide_index=True)
-    st.markdown(t["stat_pla"])
-    st.dataframe(pla_summary_df, use_container_width=True, hide_index=True)
 
 # =========================================================
 # Section 4 · Data table and export
@@ -1071,7 +1236,7 @@ st.download_button(
     mime="text/csv"
 )
 
-plot_df_export = st.session_state.get("comparison_export_df", pd.DataFrame(columns=["Date", "Layer", "Value"]))
+plot_df_export = st.session_state.get("comparison_export_df", pd.DataFrame(columns=["Date", "Series", "Value"]))
 group_df = plot_df_export.copy()
 
 if not plot_df_export.empty:
@@ -1087,24 +1252,29 @@ try:
     excel_buffer = io.BytesIO()
     with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
         df.to_excel(writer, sheet_name="Layer-level data", index=False)
+        pd.DataFrame([{k: v for k, v in SAMPLE_INFO.items() if k != "sex_key"}]) \
+            .to_excel(writer, sheet_name="Sample information", index=False)
         summary_df.to_excel(writer, sheet_name="Statistics", index=False)
         proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
         enrichment_df.to_excel(writer, sheet_name="Highest mean share", index=False)
-        pla_summary_df.to_excel(writer, sheet_name="PLA cluster count", index=False)
         group_df.to_excel(writer, sheet_name="Grouped comparison", index=False)
-        pd.DataFrame({"Date": DATES, **DAILY_TOTALS, "PLA / Cluster": pla_daily_total}).to_excel(
+        pd.DataFrame({"Date": DATES, **DAILY_TOTALS}).to_excel(
             writer, sheet_name="Daily totals", index=False
         )
     excel_buffer.seek(0)
     st.download_button(
-        {"en": "⬇ Download complete dbCBC report (Excel)", "ja": "⬇ dbCBC 完全分析レポートをダウンロード (Excel)", "zh": "⬇ 下载完整 dbCBC 分析报告 (Excel)"}[lang],
+        {"en": "⬇ Download complete dbCBC report (Excel)",
+         "ja": "⬇ dbCBC 完全分析レポートをダウンロード (Excel)",
+         "zh": "⬇ 下载完整 dbCBC 分析报告 (Excel)"}[lang],
         data=excel_buffer.getvalue(),
         file_name="dbCBC_analysis_report.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 except (ImportError, ModuleNotFoundError):
     st.warning(
-        {"en": "Excel export is temporarily unavailable because openpyxl is not installed. Add openpyxl>=3.1.5 to requirements.txt, then redeploy. Other dashboard functions remain available.", "ja": "openpyxl がインストールされていないため、Excel 出力は一時的に利用できません。requirements.txt に openpyxl>=3.1.5 を追加して再デプロイしてください。", "zh": "由于尚未安装 openpyxl，Excel 导出暂不可用。请在 requirements.txt 中添加 openpyxl>=3.1.5 后重新部署；其他仪表板功能不受影响。"}[lang]
+        {"en": "Excel export is temporarily unavailable because openpyxl is not installed. Add openpyxl>=3.1.5 to requirements.txt, then redeploy.",
+         "ja": "openpyxl がインストールされていないため、Excel 出力は一時的に利用できません。requirements.txt に openpyxl>=3.1.5 を追加して再デプロイしてください。",
+         "zh": "由于尚未安装 openpyxl，Excel 导出暂不可用。请在 requirements.txt 中添加 openpyxl>=3.1.5 后重新部署。"}[lang]
     )
 
 try:
@@ -1114,62 +1284,151 @@ try:
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
     pdf_buffer = io.BytesIO()
-    doc = SimpleDocTemplate(pdf_buffer, pagesize=landscape(A4), rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28)
+    doc = SimpleDocTemplate(
+        pdf_buffer, pagesize=landscape(A4),
+        rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28
+    )
     styles = getSampleStyleSheet()
-    # Register CJK fonts so localized PDF headings render correctly.
+
     if lang == "zh":
         pdf_font = "STSong-Light"
     elif lang == "ja":
         pdf_font = "HeiseiMin-W3"
     else:
         pdf_font = "Helvetica"
+
     if lang in ("zh", "ja"):
         pdfmetrics.registerFont(UnicodeCIDFont(pdf_font))
     for style_name in ("Title", "Normal", "Heading2"):
         styles[style_name].fontName = pdf_font
-    story = [Paragraph({"en": "dbCBC Analysis Report", "ja": "dbCBC 分析レポート", "zh": "dbCBC 分析报告"}[lang], styles["Title"]),
-             Paragraph({"en": "Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", "ja": "7 日間の実験 · 8 つの遠心分画 · ドナー ID: WZQ", "zh": "7 个实验日期 · 8 个离心分层 · 样本编号：WZQ"}[lang], styles["Normal"]),
-             Spacer(1, 12), Paragraph({"en": "Daily total counts", "ja": "日別総カウント", "zh": "每日总量"}[lang], styles["Heading2"])]
-    daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)", "PLA / Cluster"]]
+
+    sex_text = t["sex_male"] if SAMPLE_INFO["sex_key"] == "male" else t["sex_female"]
+
+    story = [
+        Paragraph({"en": "dbCBC Analysis Report", "ja": "dbCBC 分析レポート", "zh": "dbCBC 分析报告"}[lang], styles["Title"]),
+        Paragraph({"en": "Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ",
+                   "ja": "7 日間の実験 · 8 つの遠心分画 · ドナー ID: WZQ",
+                   "zh": "7 个实验日期 · 8 个离心分层 · 样本编号：WZQ"}[lang], styles["Normal"]),
+        Paragraph({
+            "en": f"Age: {SAMPLE_INFO['age']} · Sex: {sex_text} · Hct: {SAMPLE_INFO['hct']} · Received: {SAMPLE_INFO['received_datetime']}",
+            "ja": f"年齢：{SAMPLE_INFO['age']} · 性別：{sex_text} · Hct：{SAMPLE_INFO['hct']} · 受領：{SAMPLE_INFO['received_datetime']}",
+            "zh": f"年龄：{SAMPLE_INFO['age']} · 性别：{sex_text} · Hct：{SAMPLE_INFO['hct']} · 接收时间：{SAMPLE_INFO['received_datetime']}"
+        }[lang], styles["Normal"]),
+        Spacer(1, 12),
+        Paragraph({"en": "Daily total counts", "ja": "日別総カウント", "zh": "每日总量"}[lang], styles["Heading2"]),
+    ]
+
+    daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)"]]
     for i, date in enumerate(DATES):
-        daily_table_data.append([date, f"{DAILY_TOTALS['PLT'][i]:,.0f}", f"{DAILY_TOTALS['RBC'][i]:,.1f}",
-                                 f"{DAILY_TOTALS['WBC'][i]:,.1f}", str(pla_daily_total[i])])
+        daily_table_data.append([
+            date,
+            f"{DAILY_TOTALS['PLT'][i]:,.0f}",
+            f"{DAILY_TOTALS['RBC'][i]:,.1f}",
+            f"{DAILY_TOTALS['WBC'][i]:,.1f}",
+        ])
     daily_table = Table(daily_table_data, repeatRows=1)
-    daily_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                     ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
-                                     ("PADDING", (0, 0), (-1, -1), 6), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
-    story += [daily_table, Spacer(1, 14), Paragraph({"en": "Descriptive statistics", "ja": "記述統計", "zh": "描述性统计"}[lang], styles["Heading2"])]
+    daily_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 6),
+        ("FONTNAME", (0, 0), (-1, -1), pdf_font),
+    ]))
+    story += [daily_table, Spacer(1, 14),
+              Paragraph({"en": "Descriptive statistics", "ja": "記述統計", "zh": "描述性统计"}[lang], styles["Heading2"])]
+
     pdf_table_data = [["Parameter", "Measurement", "Layer", "N", "Mean", "Min", "Max", "SD", "CV (%)"]]
     for _, row in summary_df.iterrows():
-        pdf_table_data.append([row["Parameter"], row["Measurement"], row["Layer"], str(row["N available"]),
-                               f"{row['Mean']:.3g}", f"{row['Minimum']:.3g}", f"{row['Maximum']:.3g}",
-                               "NA" if pd.isna(row["SD"]) else f"{row['SD']:.3g}",
-                               "NA" if pd.isna(row["CV (%)"]) else f"{row['CV (%)']:.1f}"])
+        pdf_table_data.append([
+            row["Parameter"], row["Measurement"], row["Layer"], str(row["N available"]),
+            f"{row['Mean']:.3g}", f"{row['Minimum']:.3g}", f"{row['Maximum']:.3g}",
+            "NA" if pd.isna(row["SD"]) else f"{row['SD']:.3g}",
+            "NA" if pd.isna(row["CV (%)"]) else f"{row['CV (%)']:.1f}",
+        ])
     stats_table = Table(pdf_table_data, repeatRows=1)
-    stats_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                     ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
-                                     ("FONTSIZE", (0, 0), (-1, -1), 7), ("PADDING", (0, 0), (-1, -1), 4), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
+    stats_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+        ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
+        ("FONTSIZE", (0, 0), (-1, -1), 7),
+        ("PADDING", (0, 0), (-1, -1), 4),
+        ("FONTNAME", (0, 0), (-1, -1), pdf_font),
+    ]))
     story.append(stats_table)
-    story += [Spacer(1, 12), Paragraph({"en": "Mean layer distribution (%)", "ja": "分画ごとの平均分布 (%)", "zh": "各分层平均分布比例 (%)"}[lang], styles["Heading2"])]
+
+    story += [Spacer(1, 12),
+              Paragraph({"en": "Mean layer distribution (%)", "ja": "分画ごとの平均分布 (%)",
+                         "zh": "各分层平均分布比例 (%)"}[lang], styles["Heading2"])]
     prop_pivot = proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)").reset_index()
-    prop_data = [list(prop_pivot.columns)] + [[row[c] if c == "Layer" else f"{row[c]:.2f}" for c in prop_pivot.columns] for _, row in prop_pivot.iterrows()]
+    prop_data = [list(prop_pivot.columns)] + [
+        [row[c] if c == "Layer" else f"{row[c]:.2f}" for c in prop_pivot.columns]
+        for _, row in prop_pivot.iterrows()
+    ]
     prop_table = Table(prop_data, repeatRows=1)
-    prop_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                    ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
+    prop_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+        ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 5),
+        ("FONTNAME", (0, 0), (-1, -1), pdf_font),
+    ]))
     story.append(prop_table)
-    story += [Spacer(1, 10), Paragraph({"en": "Highest mean-share layer", "ja": "平均シェアが最大の分画", "zh": "平均占比最高的分层"}[lang], styles["Heading2"])]
-    enrich_data = [list(enrichment_df.columns)] + [[row[c] if c != "Mean fraction (%)" else f"{row[c]:.2f}" for c in enrichment_df.columns] for _, row in enrichment_df.iterrows()]
+
+    story += [Spacer(1, 10),
+              Paragraph({"en": "Highest mean-share layer", "ja": "平均シェアが最大の分画",
+                         "zh": "平均占比最高的分层"}[lang], styles["Heading2"])]
+    enrich_data = [list(enrichment_df.columns)] + [
+        [row[c] if c != "Mean fraction (%)" else f"{row[c]:.2f}" for c in enrichment_df.columns]
+        for _, row in enrichment_df.iterrows()
+    ]
     enrich_table = Table(enrich_data, repeatRows=1)
-    enrich_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
-                                      ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
+    enrich_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+        ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 5),
+        ("FONTNAME", (0, 0), (-1, -1), pdf_font),
+    ]))
     story.append(enrich_table)
+
+    story += [Spacer(1, 12),
+              Paragraph({"en": "Rare cell and other findings", "ja": "希少細胞・その他の所見",
+                         "zh": "稀有细胞与其他发现"}[lang], styles["Heading2"])]
+    rare_pdf_data = [["Date", "Fraction", "PLAs", "Microemboli", "CTC/CTM", "PLT Aggregates"]]
+    for di, date in enumerate(DATES):
+        for li, layer in enumerate(LAYERS):
+            rare_pdf_data.append([
+                date, layer,
+                str(RARE_CELL_DATA["PLAs"][di][li]),
+                str(RARE_CELL_DATA["Microemboli"][di][li]),
+                str(RARE_CELL_DATA["CTC/CTM"][di][li]),
+                str(OTHER_DATA["PLT Aggregates"][di][li]),
+            ])
+    rare_pdf_table = Table(rare_pdf_data, repeatRows=1)
+    rare_pdf_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
+        ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
+        ("FONTSIZE", (0, 0), (-1, -1), 7),
+        ("PADDING", (0, 0), (-1, -1), 4),
+        ("FONTNAME", (0, 0), (-1, -1), pdf_font),
+    ]))
+    story.append(rare_pdf_table)
+
     doc.build(story)
     pdf_buffer.seek(0)
-    st.download_button({"en": "⬇ Download dbCBC summary (PDF)", "ja": "⬇ dbCBC サマリーをダウンロード (PDF)", "zh": "⬇ 下载 dbCBC 汇总报告 (PDF)"}[lang], data=pdf_buffer.getvalue(),
-                       file_name="dbCBC_analysis_summary.pdf", mime="application/pdf")
+    st.download_button(
+        {"en": "⬇ Download dbCBC summary (PDF)",
+         "ja": "⬇ dbCBC サマリーをダウンロード (PDF)",
+         "zh": "⬇ 下载 dbCBC 汇总报告 (PDF)"}[lang],
+        data=pdf_buffer.getvalue(),
+        file_name="dbCBC_analysis_summary.pdf",
+        mime="application/pdf"
+    )
+
 except ImportError:
-    st.info({"en": "PDF export requires reportlab. Add reportlab to requirements.txt and redeploy to enable PDF downloads.", "ja": "PDF 出力には reportlab が必要です。requirements.txt に reportlab を追加して再デプロイしてください。", "zh": "PDF 导出需要 reportlab。请在 requirements.txt 中添加 reportlab 并重新部署。"}[lang])
+    st.info(
+        {"en": "PDF export requires reportlab. Add reportlab to requirements.txt and redeploy to enable PDF downloads.",
+         "ja": "PDF 出力には reportlab が必要です。requirements.txt に reportlab を追加して再デプロイしてください。",
+         "zh": "PDF 导出需要 reportlab。请在 requirements.txt 中添加 reportlab 并重新部署。"}[lang]
+    )
 
 with st.expander(t["notes"]):
     st.markdown(t["notes_body"])
