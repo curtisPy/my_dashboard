@@ -245,12 +245,9 @@ T = {
 
         "rare_param": "Rare cells & Others",
         "rare_type_label": "Rare cell / other parameter",
-        "legend_rare": "Rare cell / other type",
+        "legend_rare_series": "Rare type · Fraction",
         "count_unit": "Count",
-        "rare_view_mode": "Display mode",
-        "rare_view_by_date": "Bars by date",
-        "rare_view_by_fraction": "Bars by fraction",
-        "rare_view_heatmap": "Heatmap per type (date × fraction)",
+        "rare_caption": "Each color represents a rare-cell type · fraction combination. Only non-zero counts are shown, so empty fraction/date cells are omitted from the legend.",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -339,12 +336,9 @@ T = {
 
         "rare_param": "希少細胞・その他",
         "rare_type_label": "希少細胞・その他の項目",
-        "legend_rare": "希少細胞・その他の種類",
+        "legend_rare_series": "希少細胞の種類 · 分画",
         "count_unit": "件数",
-        "rare_view_mode": "表示モード",
-        "rare_view_by_date": "日付別（棒グラフ）",
-        "rare_view_by_fraction": "分画別（棒グラフ）",
-        "rare_view_heatmap": "種類ごとヒートマップ（日付 × 分画）",
+        "rare_caption": "各色は「希少細胞の種類 · 分画」の組み合わせを表します。0 件のセルは凡例から除外されます。",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -428,12 +422,9 @@ T = {
 
         'rare_param': '稀有细胞与其他项目',
         'rare_type_label': '稀有细胞 / 其他项目',
-        'legend_rare': '稀有细胞 / 其他类型',
+        'legend_rare_series': '稀有细胞类型 · 分层',
         'count_unit': '计数',
-        'rare_view_mode': '展示方式',
-        'rare_view_by_date': '按日期（柱状图）',
-        'rare_view_by_fraction': '按分层（柱状图）',
-        'rare_view_heatmap': '每种类型热图（日期 × 分层）',
+        'rare_caption': '每种颜色代表一个“稀有细胞类型 · 分层”组合；仅显示非零计数，为 0 的分层/日期不会出现在图例中。',
     },
 }
 
@@ -853,11 +844,7 @@ with c1:
     )
 
 is_rare = (parameter == t["rare_param"])
-is_rare_heatmap = False
-rare_view = None
-x_col = "Date"
-x_axis_title = t["chart_x_axis"]
-category_orders = {"Date": [d[5:] for d in DATES]}
+plot_df = pd.DataFrame()
 
 with c2:
     if is_rare:
@@ -881,11 +868,6 @@ with c2:
 with c3:
     selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
-plot_df = pd.DataFrame()
-selected_rare = []
-selected_rare_layers = []
-rare_layer_indices = []
-
 
 def get_rare_matrix(name):
     return RARE_CELL_DATA[name] if name in RARE_CELL_DATA else OTHER_DATA[name]
@@ -903,45 +885,33 @@ if is_rare:
         selected_rare_layers = st.multiselect(
             t["layers"], LAYERS, default=LAYERS, key="rare_layers"
         )
+    st.caption(t["rare_caption"])
 
-    rare_view = st.radio(
-        t["rare_view_mode"],
-        [t["rare_view_by_date"], t["rare_view_by_fraction"], t["rare_view_heatmap"]],
-        horizontal=True,
-        index=0,
-        key="rare_view_mode_choice",
-    )
-
-    # 分层顺序统一按 LAYERS 自然顺序
+    # 按 LAYERS 自然顺序排列，避免图表 x 轴顺序受选择顺序影响
     selected_rare_layers_sorted = [l for l in LAYERS if l in selected_rare_layers]
     rare_layer_indices = [LAYERS.index(l) for l in selected_rare_layers_sorted]
 
-    category_name = "Rare type"
+    category_name = "Series"
+    x_col = "Date"
+    x_axis_title = t["chart_x_axis"]
+    category_orders = {"Date": [d[5:] for d in DATES]}
     y_unit = t["count_unit"]
 
-    if rare_view == t["rare_view_heatmap"]:
-        is_rare_heatmap = True
-    elif rare_view == t["rare_view_by_date"]:
-        plot_rows = []
-        for date in selected_dates:
-            di = DATES.index(date)
-            for rare_name in selected_rare:
-                matrix = get_rare_matrix(rare_name)
-                value = float(sum(matrix[di][i] for i in rare_layer_indices))
-                plot_rows.append({"Date": date[5:], category_name: rare_name, "Value": value})
-        plot_df = pd.DataFrame(plot_rows, columns=["Date", category_name, "Value"])
-    else:  # by fraction
-        x_col = "Fraction"
-        x_axis_title = t["layers"]
-        category_orders = {"Fraction": selected_rare_layers_sorted}
-        date_indices = [DATES.index(d) for d in selected_dates]
-        plot_rows = []
+    # 只保留非零组合：颜色 = "稀有类型 · 分层"，直接展示层信息
+    plot_rows = []
+    for date in selected_dates:
+        di = DATES.index(date)
         for rare_name in selected_rare:
             matrix = get_rare_matrix(rare_name)
             for li in rare_layer_indices:
-                value = float(sum(matrix[di][li] for di in date_indices))
-                plot_rows.append({"Fraction": LAYERS[li], category_name: rare_name, "Value": value})
-        plot_df = pd.DataFrame(plot_rows, columns=["Fraction", category_name, "Value"])
+                value = float(matrix[di][li])
+                if value > 0:
+                    plot_rows.append({
+                        "Date": date[5:],
+                        "Series": f"{rare_name} · {LAYERS[li]}",
+                        "Value": value,
+                    })
+    plot_df = pd.DataFrame(plot_rows, columns=["Date", "Series", "Value"])
 
 else:
     grouping_mode = st.radio(
@@ -1038,110 +1008,69 @@ else:
     else:
         y_unit = "×10⁶ cells" if parameter == "RBC" else "×10³ cells"
 
+    x_col = "Date"
+    x_axis_title = t["chart_x_axis"]
+    category_orders = {"Date": [d[5:] for d in DATES]}
+
 group_df = plot_df.copy()
 st.session_state["comparison_export_df"] = plot_df.copy()
 
-# ---------------- 绘制 ----------------
-if is_rare_heatmap:
-    if not selected_rare or not selected_rare_layers or not selected_dates:
-        st.info(t["sel_info"])
-    else:
-        date_indices = [DATES.index(d) for d in selected_dates]
-        date_labels = [DATES[i][5:] for i in date_indices]
-        layer_labels = [LAYERS[i] for i in rare_layer_indices]
+# ---------------- 绘图 ----------------
+chart_style = st.radio(
+    t["chart_type"],
+    [t["chart_grouped"], t["chart_stacked"], t["chart_pct"]],
+    horizontal=True,
+    index=0,
+    key="main_chart_style",
+)
 
-        for rare_name in selected_rare:
-            matrix = np.array(get_rare_matrix(rare_name), dtype=float)
-            sub = matrix[np.ix_(date_indices, rare_layer_indices)]
-            fig_hm = go.Figure(data=go.Heatmap(
-                z=sub, x=layer_labels, y=date_labels,
-                colorscale="Purples", zmin=0,
-                colorbar=dict(title=t["count_unit"]),
-                hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>",
-            ))
-            fig_hm.update_layout(
-                title=rare_name, template="plotly_white", height=320,
-                margin=dict(l=55, r=20, t=55, b=90),
-                xaxis=dict(tickangle=-35, title=t["layers"]),
-                yaxis=dict(title=t["dates"], autorange="reversed"),
-                font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A"),
-            )
-            for yi, row in enumerate(sub):
-                for xi, val in enumerate(row):
-                    if np.isfinite(val):
-                        fig_hm.add_annotation(
-                            x=layer_labels[xi], y=date_labels[yi], text=f"{val:g}",
-                            showarrow=False, font=dict(size=10, color="#17202a")
-                        )
-            st.plotly_chart(fig_hm, use_container_width=True, config={"displaylogo": False})
-
-        # 附数据表：每个稀有细胞类型一张「日期 × 分层」表
-        st.markdown(t["sel_vals"])
-        for rare_name in selected_rare:
-            matrix = np.array(get_rare_matrix(rare_name), dtype=float)
-            sub = matrix[np.ix_(date_indices, rare_layer_indices)]
-            sub_df = pd.DataFrame(sub, index=date_labels, columns=layer_labels)
-            st.markdown(f"**{rare_name}**")
-            st.dataframe(sub_df, use_container_width=True)
-
+if plot_df.empty:
+    st.info(t["sel_info"])
 else:
-    chart_style = st.radio(
-        t["chart_type"],
-        [t["chart_grouped"], t["chart_stacked"], t["chart_pct"]],
-        horizontal=True,
-        index=0,
-        key="main_chart_style",
-    )
-
-    if plot_df.empty:
-        st.info(t["sel_info"])
+    chart_title = f"{parameter} · {measure}"
+    chart_df = plot_df.copy()
+    if chart_style == t["chart_pct"]:
+        totals = chart_df.groupby(x_col)["Value"].transform("sum")
+        chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
+        chart_y_unit = "% of selected categories"
+        chart_mode = "stack"
+        if measure == "Concentration" and not is_rare:
+            st.warning(t["chart_pct_warn"])
     else:
-        chart_title = f"{parameter} · {measure}"
-        chart_df = plot_df.copy()
-        if chart_style == t["chart_pct"]:
-            totals = chart_df.groupby(x_col)["Value"].transform("sum")
-            chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
-            chart_y_unit = "% of selected categories"
-            chart_mode = "stack"
-            if measure == "Concentration" and not is_rare:
-                st.warning(t["chart_pct_warn"])
-        else:
-            chart_y_unit = y_unit
-            chart_mode = "group" if chart_style == t["chart_grouped"] else "stack"
+        chart_y_unit = y_unit
+        chart_mode = "group" if chart_style == t["chart_grouped"] else "stack"
 
-        fig = px.bar(
-            chart_df, x=x_col, y="Value", color=category_name,
-            barmode=chart_mode,
-            category_orders=category_orders,
-            title=chart_title,
-        )
-        fig.update_layout(
-            template="plotly_white",
-            font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=12),
-            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
-            height=540,
-            xaxis_title=x_axis_title,
-            yaxis_title=chart_y_unit,
-            hovermode="x unified",
-            legend_title=(
-                t["legend_fraction"] if category_name == "Layer"
-                else (t["legend_rare"] if category_name == "Rare type" else t["legend_group"])
-            ),
-            bargap=0.18,
-            margin=dict(l=20, r=20, t=65, b=30),
-        )
-        fig.update_traces(marker_line_width=0)
-        if chart_style == t["chart_pct"]:
-            fig.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
-        st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+    fig = px.bar(
+        chart_df, x=x_col, y="Value", color=category_name,
+        barmode=chart_mode,
+        category_orders=category_orders,
+        title=chart_title,
+    )
+    fig.update_layout(
+        template="plotly_white",
+        font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=12),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
+        height=540,
+        xaxis_title=x_axis_title,
+        yaxis_title=chart_y_unit,
+        hovermode="x unified",
+        legend_title=(
+            t["legend_fraction"] if category_name == "Layer"
+            else (t["legend_rare_series"] if category_name == "Series" else t["legend_group"])
+        ),
+        bargap=0.18,
+        margin=dict(l=20, r=20, t=65, b=30),
+    )
+    fig.update_traces(marker_line_width=0)
+    if chart_style == t["chart_pct"]:
+        fig.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%"))
+    st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
-        st.markdown(t["sel_vals"])
-        pivot = plot_df.pivot(index=x_col, columns=category_name, values="Value")
-        if x_col == "Date":
-            pivot = pivot.reindex([d[5:] for d in selected_dates])
-        elif x_col == "Fraction":
-            pivot = pivot.reindex([LAYERS[i] for i in rare_layer_indices])
-        st.dataframe(pivot, use_container_width=True)
+    st.markdown(t["sel_vals"])
+    pivot = plot_df.pivot_table(index=x_col, columns=category_name, values="Value", aggfunc="sum")
+    if x_col == "Date":
+        pivot = pivot.reindex([d[5:] for d in selected_dates])
+    st.dataframe(pivot, use_container_width=True)
 
 # =========================================================
 # Section 3 · Automated insights
