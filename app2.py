@@ -91,15 +91,6 @@ DATA = {
         [0, 0, 0.95, 44.11, 34.51, 14.58, 4.90, 0.96],
         [0, 0, 0.17, 26.18, 43.98, 12.78, 15.92, 0.98],
     ],
-    "PLA / Cluster count": [
-        [0, 0, None, 5, None, None, 0, 0],
-        [0, 0, 1, 3, 4, 0, 0, 0],
-        [0, 0, 1, 6, 1, 0, 0, 0],
-        [0, 0, 0, 4, 2, 0, 0, 0],
-        [0, 0, 0, 5, 0, 0, 0, 0],
-        [0, 0, 0, 5, 0, 0, 0, 0],
-        [0, 0, 0, 3, 0, 0, 0, 0],
-    ],
 }
 
 DAILY_TOTALS = {
@@ -115,14 +106,13 @@ UNITS = {
     "RBC fraction (%)": "%",
     "WBC concentration": "×10³/μL",
     "WBC fraction (%)": "%",
-    "PLA / Cluster count": "count",
 }
 
 # -----------------------------
 # 新增字段：样本信息、稀有细胞与其他发现
-# 注意：以下 Rare Cells / Other 数值均为演示数据，请按真实实验结果替换。
+# Rare Cells / Other 数据按用户提供的实验记录填写；未提及的项目/分层均为 0。
 # 每个矩阵均为 7 个日期 × 8 个分层；ND / Not detected 统一使用 0。
-# PLAs 与原有 PLA / Cluster count 暂时分开保存，避免在定义未确认前混为同一指标。
+# 当前稀有细胞/其他项目仅包括 PLAs、Microemboli、CTC/CTM、PLT Aggregates。
 # -----------------------------
 SAMPLE_INFO = {
     "sample_id": "WZQ",
@@ -133,44 +123,39 @@ SAMPLE_INFO = {
 }
 
 RARE_CELL_DATA = {
+    # Matrix order: 7 dates × 8 fractions
+    # Dates: 17, 24, 25, 27, 28, 29, 30 Nov 2026
+    # Fractions: Plasma 1, Plasma 2, Buffycoat 1–4, RBC 1–2
     "PLAs": [
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 2, 1, 0, 0, 0],
-        [0, 0, 1, 1, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 2, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0, 0],  # Nov 17: Buffycoat 2 = 1
+        [0, 0, 0, 3, 0, 0, 0, 0],  # Nov 24: Buffycoat 2 = 3
+        [0, 0, 0, 3, 0, 0, 0, 0],  # Nov 25: Buffycoat 2 = 3
+        [0, 0, 0, 0, 2, 0, 0, 0],  # Nov 27: Buffycoat 3 = 2
+        [0, 0, 0, 5, 0, 0, 0, 0],  # Nov 28: Buffycoat 2 = 5
+        [0, 0, 0, 4, 0, 0, 0, 0],  # Nov 29: Buffycoat 2 = 4
+        [0, 0, 0, 3, 0, 0, 0, 0],  # Nov 30: Buffycoat 2 = 3
     ],
     "Microemboli": [
-        [0, 0, 0, 4, 0, 0, 0, 0],
-        [0, 0, 0, 2, 1, 0, 0, 0],
-        [0, 0, 0, 3, 1, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 2, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 2, 0, 0, 0, 0],
+        [0, 0, 0, 4, 0, 0, 0, 0],  # Nov 17: Buffycoat 2 = 4
+        [0, 0, 0, 0, 4, 0, 0, 0],  # Nov 24: Buffycoat 3 = 4
+        [0, 0, 0, 3, 1, 0, 0, 0],  # Nov 25: Buffycoat 2 = 3, Buffycoat 3 = 1
+        [0, 0, 0, 4, 0, 0, 0, 0],  # Nov 27: Buffycoat 2 = 4
+        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 28: all 0
+        [0, 0, 0, 1, 0, 0, 0, 0],  # Nov 29: Buffycoat 2 = 1
+        [0, 0, 0, 1, 0, 0, 0, 0],  # Nov 30: Buffycoat 2 = 1
     ],
-    "CTC/CTM": [
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-    ],
+    "CTC/CTM": [[0] * 8 for _ in DATES],
 }
 
 OTHER_DATA = {
     "PLT Aggregates": [
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 1, 1, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 1, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 17: all 0
+        [0, 0, 1, 0, 0, 0, 0, 0],  # Nov 24: Buffycoat 1 = 1
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Nov 25: Buffycoat 1 = 1, Buffycoat 2 = 1
+        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 27: all 0
+        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 28: all 0
+        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 29: all 0
+        [0, 0, 0, 0, 0, 0, 0, 0],  # Nov 30: all 0
     ]
 }
 
@@ -197,13 +182,11 @@ T = {
         "heat_rbc_frac": "RBC fraction of total (%)",
         "heat_wbc_conc": "WBC concentration (×10³/μL)",
         "heat_wbc_frac": "WBC fraction of total (%)",
-        "heat_pla": "PLA / Cluster count",
         "daily": "Daily total cell counts",
-        "daily_cap": "PLT / RBC / WBC are transcribed from source-report totals. PLA / Cluster is the sum of recorded layer counts; dates with unrecorded layers may be partial.",
+        "daily_cap": "PLT / RBC / WBC daily totals are transcribed from the source reports.",
         "tot_plt": "PLT daily total (×10³)",
         "tot_rbc": "RBC daily total (×10⁶)",
         "tot_wbc": "WBC daily total (×10³)",
-        "tot_pla": "PLA / Cluster daily total (count)",
         "sec2": "2. Interactive comparison",
         "sec2_cap": "All data are shown above by default. Change the controls below to focus on the comparison you want.",
         "param": "Cell parameter",
@@ -215,16 +198,13 @@ T = {
         "m_amt": "Layer amount",
         "m_count": "Count",
         "measure_help": "Concentration = cells per μL of that layer. Fraction (%) = share of the day's total cells found in that layer. Layer amount = absolute cells in that layer = concentration × layer volume.",
-        "measure_help_pla": "PLA / Cluster is reported as a raw count only, so no unit conversion is applied.",
         "sel_info": "Select at least one date and one fraction to display the comparison.",
         "sel_vals": "**Values in the current selection**",
         "sec3": "3. Automated insights",
         "sec3_cap": "These bullets are computed automatically from the data above. Treat them as starting points for interpretation, not clinical conclusions.",
         "i_process": "**RBC consistency (descriptive QC indicator)**: RBC daily-total CV is {cv:.1f}%, and RBC concentration in RBC 1/2 stays within {lo:.2f}–{hi:.2f} ×10⁶/μL. This describes the observed consistency of the RBC measurements; by itself, it does not establish that the entire collection, centrifugation or counting workflow was reliable.",
         "i_dist": "**{plain}**: {layer0} carries the largest share ({pct0:.1f}% on average over the 7 days), followed by {layer1} ({pct1:.1f}%).",
-        "i_pla": "**PLA / clusters**: {layer0} accounts for the largest share of total counts ({pct0:.1f}%), followed by {layer1} ({pct1:.1f}%).",
         "i_shift": "**PLT distribution shift**: Buffycoat 2's share of platelets fell from {bc2_0:.2f}% to {bc2_1:.2f}% (≈{delta:+.1f} pp), while Buffycoat 3 rose from {bc3_0:.2f}% to {bc3_1:.2f}%. This is the clearest distribution drift over the 7 days. It may reflect a change in platelet density or in aggregation state that moves the platelets downward during centrifugation.",
-        "i_pltpla": "**PLT vs PLA in Buffycoat 2**: PLT concentration fell from {plt0:.0f} to {plt1:.0f} ×10³/μL, but the PLA / cluster counts were {seq} — no corresponding decline. Put another way: fewer platelets, but not fewer aggregates. This tentatively suggests that the aggregation tendency per platelet may be increasing, but with n = 7, small integer counts (3–6) and no replicate measurement, this is hypothesis-generating only.",
         "i_var": "**Day-to-day variability (CV of concentration, top 4)**: {items}. Measured on concentration so that differences in layer volume do not distort the comparison.",
         "i_var_item": "{c} in {l} (CV {v:.1f}%, {lo:.2f}–{hi:.2f})",
         "i_trend": "**PLT in Buffycoat 2** fell overall from {first:.0f} to {last:.0f} ×10³/μL (≈{slope:+.0f} per sampling session).{rebound} This kind of trend may reflect handling time or sample age and is worth checking.",
@@ -240,7 +220,7 @@ T = {
         "notes": "Data notes and interpretation",
         "notes_body": """    - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
     - Explicit `Not detected` entries are represented as zero.
-    - Rare-cell (PLAs, Microemboli, CTC/CTM) and PLT Aggregates values are demo data and should be replaced.
+    - ND / Not detected and all unspecified rare-cell or PLT Aggregate entries are recorded as 0.
     - **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).
     """,
         "footer": "dbCBC · Built with Python, Streamlit and Plotly",
@@ -268,7 +248,6 @@ T = {
         "stat_desc": "**Descriptive statistics**",
         "stat_mean_dist": "**Mean layer distribution (%)**",
         "stat_highest": "**Highest mean-share layer (descriptive enrichment indicator)**",
-        "stat_pla": "**PLA / Cluster count by layer**",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -289,13 +268,11 @@ T = {
         "heat_rbc_frac": "RBC 割合 (%)",
         "heat_wbc_conc": "WBC 濃度 (×10³/μL)",
         "heat_wbc_frac": "WBC 割合 (%)",
-        "heat_pla": "PLA / クラスター数",
         "daily": "1日あたりの総細胞数",
-        "daily_cap": "PLT / RBC / WBC は元レポートの total 行から転記しています。PLA / クラスターは記録済み分画のカウント合計で、未記録の分画がある日は部分集計です。",
+        "daily_cap": "PLT / RBC / WBC の日別総量は元レポートから転記しています。",
         "tot_plt": "PLT 1日総量 (×10³)",
         "tot_rbc": "RBC 1日総量 (×10⁶)",
         "tot_wbc": "WBC 1日総量 (×10³)",
-        "tot_pla": "PLA / クラスター 1日総量 (count)",
         "sec2": "2. インタラクティブ比較",
         "sec2_cap": "初期状態では全データを表示しています。下の操作パネルで、見たい比較に絞り込んでください。",
         "param": "細胞パラメータ",
@@ -307,16 +284,13 @@ T = {
         "m_amt": "層あたりの細胞数",
         "m_count": "カウント",
         "measure_help": "濃度 = その層の 1 μL あたりの細胞数。割合 (%) = その日の総細胞数のうち、その層に含まれる割合。層あたりの細胞数 = その層の絶対細胞数 = 濃度 × 層の体積。",
-        "measure_help_pla": "PLA / クラスターは生のカウントのみ報告されるため、単位換算は行いません。",
         "sel_info": "比較を表示するには、少なくとも 1 つの日付と 1 つの分画を選択してください。",
         "sel_vals": "**現在の選択範囲の値**",
         "sec3": "3. 自動分析",
         "sec3_cap": "以下の項目は上記データから自動計算されたものです。解釈の出発点として扱い、臨床的な結論とはしないでください。",
         "i_process": "**RBC の一貫性（記述的な QC 指標）**：RBC の日間総量 CV は {cv:.1f}% で、RBC 1/2 層の RBC 濃度は {lo:.2f}–{hi:.2f} ×10⁶/μL の範囲です。これは観測された RBC 測定値の一貫性を示すものであり、これだけで採血・遠心・計数工程全体の信頼性を証明するものではありません。",
         "i_dist": "**{plain}**：7日間の平均で {layer0} が最も多く（{pct0:.1f}%）、次いで {layer1}（{pct1:.1f}%）です。",
-        "i_pla": "**PLA / クラスター**：総カウントのうち {layer0} が最も多く（{pct0:.1f}%）、次いで {layer1}（{pct1:.1f}%）です。",
         "i_shift": "**PLT の分布シフト**：Buffycoat 2 の血小板割合は {bc2_0:.2f}% から {bc2_1:.2f}% へ低下（約 {delta:+.1f} ポイント）し、一方 Buffycoat 3 は {bc3_0:.2f}% から {bc3_1:.2f}% へ上昇しました。7日間で最も明確な分布のドリフトです。血小板の密度変化、または凝集状態の変化によって、遠心時に血小板が下の層へ移動した可能性があります。",
-        "i_pltpla": "**Buffycoat 2 における PLT と PLA**：PLT 濃度は {plt0:.0f} から {plt1:.0f} ×10³/μL へ低下しましたが、PLA / クラスター数は {seq} で、対応する低下は見られません。つまり「血小板は減ったが、凝集は減っていない」ということです。これは血小板あたりの凝集傾向が高まっている可能性を漠然と示唆しますが、n = 7、小さな整数カウント（3–6）、反復測定なしという条件では、仮説生成にとどまります。",
         "i_var": "**日間変動（濃度の CV、上位 4 件）**：{items}。層の体積差が比較を歪めないよう、濃度で計算しています。",
         "i_var_item": "{c}（{l}）CV {v:.1f}%、{lo:.2f}–{hi:.2f}",
         "i_trend": "**Buffycoat 2 の PLT** は全体として {first:.0f} から {last:.0f} ×10³/μL へ低下しました（1回の採血あたり約 {slope:+.0f}）。{rebound} このような傾向は、処理時間やサンプルの古さを反映している可能性があり、確認する価値があります。",
@@ -359,7 +333,6 @@ T = {
         "stat_desc": "**記述統計**",
         "stat_mean_dist": "**層ごとの平均分布 (%)**",
         "stat_highest": "**平均シェアが最大の層（記述的な濃縮指標）**",
-        "stat_pla": "**層ごとの PLA / クラスター数**",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -380,13 +353,11 @@ T = {
         'heat_rbc_frac': 'RBC 总量占比 (%)',
         'heat_wbc_conc': 'WBC 浓度 (×10³/μL)',
         'heat_wbc_frac': 'WBC 总量占比 (%)',
-        'heat_pla': 'PLA / Cluster 计数',
         'daily': '每日细胞总量',
-        'daily_cap': 'PLT / RBC / WBC 数值摘录自原始报告的总量行。PLA / Cluster 为已记录分层的计数总和；若某日存在未记录分层，则该日结果可能是不完整汇总。',
+        'daily_cap': 'PLT / RBC / WBC 每日总量摘录自原始报告。',
         'tot_plt': 'PLT 每日总量 (×10³)',
         'tot_rbc': 'RBC 每日总量 (×10⁶)',
         'tot_wbc': 'WBC 每日总量 (×10³)',
-        'tot_pla': 'PLA / Cluster 每日总计 (个)',
         'sec2': '2. 交互式比较',
         'sec2_cap': '默认展示全部数据。您可以使用下方控件，聚焦于需要比较的数据。',
         'param': '细胞参数',
@@ -398,16 +369,13 @@ T = {
         'm_amt': '分层细胞总量',
         'm_count': '计数',
         'measure_help': '浓度 = 该分层每 μL 中的细胞数。占比 (%) = 该分层细胞数占当天总细胞数的比例。分层细胞总量 = 浓度 × 分层体积。',
-        'measure_help_pla': 'PLA / Cluster 仅提供原始计数，因此不进行单位换算。',
         'sel_info': '请至少选择一个日期和一个分层，以显示比较结果。',
         'sel_vals': '**当前选择的数据**',
         'sec3': '3. 自动分析',
         'sec3_cap': '以下内容由上方数据自动计算，仅作为进一步分析的参考，不应直接视为临床结论。',
         'i_process': '**RBC 一致性（描述性 QC 指标）**：RBC 每日总量的 CV 为 {cv:.1f}%；RBC 1/2 分层中的 RBC 浓度范围为 {lo:.2f}–{hi:.2f} ×10⁶/μL。该结果描述了当前 RBC 测量值的稳定程度，但不能单独证明整个采集、离心或计数流程均可靠。',
         'i_dist': '**{plain}**：在 7 天的平均分布中，{layer0} 占比最高（{pct0:.1f}%），其次为 {layer1}（{pct1:.1f}%）。',
-        'i_pla': '**PLA / Cluster**：总计数中，{layer0} 占比最高（{pct0:.1f}%），其次为 {layer1}（{pct1:.1f}%）。',
         'i_shift': '**PLT 分布变化**：Buffycoat 2 中的血小板占比从 {bc2_0:.2f}% 降至 {bc2_1:.2f}%（约 {delta:+.1f} 个百分点），而 Buffycoat 3 从 {bc3_0:.2f}% 升至 {bc3_1:.2f}%。这是 7 天内较明显的分布变化。可能与血小板密度或聚集状态变化有关，从而影响其在离心过程中的沉降位置。',
-        'i_pltpla': '**Buffycoat 2 中 PLT 与 PLA 的对比**：PLT 浓度从 {plt0:.0f} 降至 {plt1:.0f} ×10³/μL，但 PLA / Cluster 计数为 {seq}，未见同步下降。换言之，血小板数量减少，但聚集体计数没有相应减少。这可能提示单位血小板的聚集倾向上升；但由于 n = 7、计数值较小（3–6）且没有重复测量，目前只能作为待验证的假设。',
         'i_var': '**日间变异（浓度 CV，前 4 项）**：{items}。采用浓度计算，以避免不同分层体积影响比较。',
         'i_var_item': '{c} · {l}（CV {v:.1f}%，范围 {lo:.2f}–{hi:.2f}）',
         'i_trend': '**Buffycoat 2 中的 PLT** 总体从 {first:.0f} 降至 {last:.0f} ×10³/μL（每次采样平均变化约 {slope:+.0f}）。{rebound} 这一趋势可能与样本处理时间或样本存放时间有关，值得进一步核查。',
@@ -421,7 +389,7 @@ T = {
         'dl_all': '⬇ 下载完整分层数据集 (CSV)',
         'dl_cur': '⬇ 下载当前比较结果 (CSV)',
         'notes': '数据说明与结果解读',
-        'notes_body': '- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n- PLAs、Microemboli、CTC/CTM 和 PLT Aggregates 当前为演示数据，请替换为真实记录。\n- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。',
+        'notes_body': '- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n- ND / Not detected 及未特别说明的稀有细胞、PLT Aggregates 结果均按 0 记录。\n- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。',
         'footer': 'dbCBC · 细胞分层分析 · Powered by Python, Streamlit & Plotly',
         'grouping_mode': '分组模式',
         'grouping_individual': '单独分层',
@@ -445,7 +413,6 @@ T = {
         'stat_desc': '**描述性统计**',
         'stat_mean_dist': '**各分层平均分布比例 (%)**',
         'stat_highest': '**平均占比最高的分层（描述性富集指标）**',
-        'stat_pla': '**各分层 PLA / Cluster 计数**',
     },
 }
 
@@ -617,10 +584,6 @@ for di, date in enumerate(DATES):
 
 df = pd.DataFrame(records)
 
-pla_daily_total = [
-    float(np.nansum(np.array(row, dtype=float)))
-    for row in DATA["PLA / Cluster count"]
-]
 
 # -----------------------------
 # 页面样式
@@ -718,7 +681,6 @@ heatmap_specs = [
     ("RBC fraction (%)", t["heat_rbc_frac"], "Reds"),
     ("WBC concentration", t["heat_wbc_conc"], "Greens"),
     ("WBC fraction (%)", t["heat_wbc_frac"], "Greens"),
-    ("PLA / Cluster count", t["heat_pla"], "Purples"),
 ]
 
 for start in [0, 2, 4]:
@@ -781,9 +743,8 @@ total_specs = [
     ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
     ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
     ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
-    ("PLA / Cluster", pla_daily_total, "#7B5EA7", t["tot_pla"]),
 ]
-total_cols = st.columns(4)
+total_cols = st.columns(3)
 for col, (cell, vals, color, title) in zip(total_cols, total_specs):
     fig = px.bar(
         pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
@@ -804,9 +765,9 @@ rare_title = {
     "ja": "希少細胞分析・その他の所見",
 }[lang]
 rare_caption = {
-    "en": "Counts are shown by date and fraction. ND / Not detected is represented as 0. The values below are demo data for replacement.",
-    "zh": "按实验日期和分层展示检出数量。ND / Not detected 统一按 0 处理。下方数值为演示数据，请替换为真实结果。",
-    "ja": "日付・分画ごとの検出数を表示します。ND / Not detected は 0 として扱います。以下は差し替え用のサンプルデータです。",
+    "en": "Counts are shown by date and fraction. ND / Not detected is represented as 0. Counts are entered from the supplied records; unspecified entries are 0.",
+    "zh": "按实验日期和分层展示检出数量。ND / Not detected 统一按 0 处理。未特别说明的分层均按 0 记录；数值按已提供的实验记录填写。",
+    "ja": "日付・分画ごとの検出数を表示します。ND / Not detected は 0 として扱います。特に指定のない分画は 0 として記録しています。",
 }[lang]
 st.markdown(f"### 🧬 {rare_title}")
 st.caption(rare_caption)
@@ -823,9 +784,9 @@ rare_cols = st.columns(len(RARE_CELL_DATA))
 for col, (name, daily_values) in zip(rare_cols, rare_totals.items()):
     with col:
         st.metric(name, f"{sum(daily_values):,}", help={
-            "en": "Sum of demo counts across all dates and fractions.",
-            "zh": "所有日期、所有分层的演示计数总和。",
-            "ja": "全日付・全分画のサンプルカウント合計。",
+            "en": "Sum of recorded counts across all dates and fractions.",
+            "zh": "所有日期、所有分层的累计检出数量。",
+            "ja": "全日付・全分画の検出数合計。",
         }[lang])
 
 rare_tab, other_tab = st.tabs({
@@ -902,29 +863,22 @@ c1, c2, c3 = st.columns([1.15, 1.2, 1.5])
 with c1:
     parameter = st.selectbox(
         t["param"],
-        ["PLT", "RBC", "WBC", "PLA / Cluster"],
+        ["PLT", "RBC", "WBC"],
         index=0
     )
 with c2:
-    if parameter == "PLA / Cluster":
-        measure = "Count"
-        st.selectbox(
-            t["measure"], [t["m_count"]], disabled=True,
-            help=t["measure_help_pla"]
-        )
-    else:
-        measure_label = st.selectbox(
-            t["measure"],
-            [t["m_conc"], t["m_frac"], t["m_amt"]],
-            index=0,
-            key=f"measure_{parameter}",
-            help=t["measure_help"]
-        )
-        measure = {
-            t["m_conc"]: "Concentration",
-            t["m_frac"]: "Fraction (%)",
-            t["m_amt"]: "Layer amount",
-        }[measure_label]
+    measure_label = st.selectbox(
+        t["measure"],
+        [t["m_conc"], t["m_frac"], t["m_amt"]],
+        index=0,
+        key=f"measure_{parameter}",
+        help=t["measure_help"]
+    )
+    measure = {
+        t["m_conc"]: "Concentration",
+        t["m_frac"]: "Fraction (%)",
+        t["m_amt"]: "Layer amount",
+    }[measure_label]
 with c3:
     selected_dates = st.multiselect(t["dates"], DATES, default=DATES, format_func=lambda x: x[5:])
 
@@ -984,18 +938,13 @@ for date in selected_dates:
 
         if grouping_mode == t["grouping_individual"]:
             li = indices[0]
-            if parameter == "PLA / Cluster":
-                value = DATA["PLA / Cluster count"][di][li]
-            elif measure == "Concentration":
+            if measure == "Concentration":
                 value = DATA[f"{parameter} concentration"][di][li]
             elif measure == "Fraction (%)":
                 value = DATA[f"{parameter} fraction (%)"][di][li]
             else:
                 concentration = DATA[f"{parameter} concentration"][di][li]
                 value = concentration * VOLUMES[members[0]] if concentration is not None else np.nan
-        elif parameter == "PLA / Cluster":
-            vals = np.array([DATA["PLA / Cluster count"][di][i] for i in indices], dtype=float)
-            value = float(np.nansum(vals)) if np.isfinite(vals).any() else np.nan
         elif measure == "Concentration":
             vals = np.array([DATA[f"{parameter} concentration"][di][i] for i in indices], dtype=float)
             volumes = np.array([VOLUMES[members[j]] for j in range(len(members))], dtype=float)
@@ -1023,9 +972,7 @@ plot_df = pd.DataFrame(plot_rows)
 group_df = plot_df.copy()
 st.session_state["comparison_export_df"] = plot_df.copy()
 
-if parameter == "PLA / Cluster":
-    y_unit = "count"
-elif measure == "Concentration":
+if measure == "Concentration":
     y_unit = UNITS[f"{parameter} concentration"]
 elif measure == "Fraction (%)":
     y_unit = "%"
@@ -1043,14 +990,14 @@ chart_style = st.radio(
 if plot_df.empty:
     st.info(t["sel_info"])
 else:
-    chart_title = f"{parameter} · {t['m_count'] if parameter == 'PLA / Cluster' else measure}"
+    chart_title = f"{parameter} · {measure}"
     chart_df = plot_df.copy()
     if chart_style == t["chart_pct"]:
         totals = chart_df.groupby("Date")["Value"].transform("sum")
         chart_df["Value"] = np.where(totals > 0, chart_df["Value"] / totals * 100, 0)
         chart_y_unit = "% of selected categories"
         chart_mode = "stack"
-        if parameter != "PLA / Cluster" and measure == "Concentration":
+        if measure == "Concentration":
             st.warning(t["chart_pct_warn"])
     else:
         chart_y_unit = y_unit
@@ -1110,16 +1057,6 @@ for cell, plain in plain_names:
         layer1=LAYERS[order[1]], pct1=mean_by_layer[order[1]],
     ))
 
-pla = np.array(DATA["PLA / Cluster count"], dtype=float)
-pla_by_layer = np.nansum(pla, axis=0)
-pla_total = pla_by_layer.sum()
-if pla_total > 0:
-    pla_share = pla_by_layer / pla_total * 100
-    order = np.argsort(pla_share)[::-1]
-    insights.append(t["i_pla"].format(
-        layer0=LAYERS[order[0]], pct0=pla_share[order[0]],
-        layer1=LAYERS[order[1]], pct1=pla_share[order[1]],
-    ))
 
 plt_frac = np.array(DATA["PLT fraction (%)"], dtype=float)
 bc2 = plt_frac[:, 3]
@@ -1129,29 +1066,6 @@ insights.append(t["i_shift"].format(
     bc3_0=bc3[0], bc3_1=bc3[-1],
 ))
 
-plt_bc2 = np.array([row[3] for row in DATA["PLT concentration"]], dtype=float)
-pla_bc2 = [row[3] for row in DATA["PLA / Cluster count"]]
-pla_bc2_txt = ", ".join("NA" if v is None else str(v) for v in pla_bc2)
-insights.append(t["i_pltpla"].format(
-    plt0=plt_bc2[0], plt1=plt_bc2[-1], seq=pla_bc2_txt,
-))
-
-cv_rows = []
-for cell in ["PLT", "RBC", "WBC"]:
-    m = np.array(DATA[f"{cell} concentration"], dtype=float)
-    for li, layer in enumerate(LAYERS):
-        col = m[:, li]
-        mean = np.nanmean(col)
-        if mean == 0 or not np.isfinite(mean):
-            continue
-        cv = np.nanstd(col, ddof=1) / mean * 100
-        cv_rows.append((cell, layer, cv, np.nanmin(col), np.nanmax(col)))
-cv_rows.sort(key=lambda r: r[2], reverse=True)
-top = cv_rows[:4]
-var_items = "; ".join(
-    t["i_var_item"].format(c=c, l=l, v=v, lo=lo, hi=hi)
-    for c, l, v, lo, hi in top
-)
 insights.append(t["i_var"].format(items=var_items))
 
 slope = np.polyfit(np.arange(len(DATES)), plt_bc2, 1)[0]
@@ -1209,14 +1123,6 @@ for cell in ["PLT", "RBC", "WBC"]:
                             "Mean fraction (%)": best["Mean fraction (%)"]})
 enrichment_df = pd.DataFrame(enrichment_rows)
 
-pla_arr = np.array(DATA["PLA / Cluster count"], dtype=float)
-pla_rows = []
-for li, layer in enumerate(LAYERS):
-    vals = pla_arr[:, li]
-    pla_rows.append({"Parameter": "PLA / Cluster", "Layer": layer,
-                     "Total observed count": float(np.nansum(vals)),
-                     "Available observations": int(np.isfinite(vals).sum())})
-pla_summary_df = pd.DataFrame(pla_rows)
 
 # 折叠展示四个统计表格
 with st.expander(t["stat_report_title"], expanded=False):
@@ -1227,8 +1133,6 @@ with st.expander(t["stat_report_title"], expanded=False):
     st.dataframe(proportion_df.pivot(index="Layer", columns="Parameter", values="Mean fraction (%)"), use_container_width=True)
     st.markdown(t["stat_highest"])
     st.dataframe(enrichment_df, use_container_width=True, hide_index=True)
-    st.markdown(t["stat_pla"])
-    st.dataframe(pla_summary_df, use_container_width=True, hide_index=True)
 
 # =========================================================
 # Section 4 · Data table and export
@@ -1267,9 +1171,8 @@ try:
         summary_df.to_excel(writer, sheet_name="Statistics", index=False)
         proportion_df.to_excel(writer, sheet_name="Mean proportions", index=False)
         enrichment_df.to_excel(writer, sheet_name="Highest mean share", index=False)
-        pla_summary_df.to_excel(writer, sheet_name="PLA cluster count", index=False)
         group_df.to_excel(writer, sheet_name="Grouped comparison", index=False)
-        pd.DataFrame({"Date": DATES, **DAILY_TOTALS, "PLA / Cluster": pla_daily_total}).to_excel(
+        pd.DataFrame({"Date": DATES, **DAILY_TOTALS}).to_excel(
             writer, sheet_name="Daily totals", index=False
         )
     excel_buffer.seek(0)
@@ -1309,10 +1212,10 @@ try:
              Paragraph({"en": "Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", "ja": "7 日間の実験 · 8 つの遠心分画 · ドナー ID: WZQ", "zh": "7 个实验日期 · 8 个离心分层 · 样本编号：WZQ"}[lang], styles["Normal"]),
              Paragraph({"en": "Age: — · Sex: — · Hct: 40% · Received: 2026-11-17 10:10", "ja": "年齢：— · 性別：— · Hct：40% · 受領：2026-11-17 10:10", "zh": "年龄：— · 性别：— · Hct：40% · 接收时间：2026-11-17 10:10"}[lang], styles["Normal"]),
              Spacer(1, 12), Paragraph({"en": "Daily total counts", "ja": "日別総カウント", "zh": "每日总量"}[lang], styles["Heading2"])]
-    daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)", "PLA / Cluster"]]
+    daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)"]]
     for i, date in enumerate(DATES):
         daily_table_data.append([date, f"{DAILY_TOTALS['PLT'][i]:,.0f}", f"{DAILY_TOTALS['RBC'][i]:,.1f}",
-                                 f"{DAILY_TOTALS['WBC'][i]:,.1f}", str(pla_daily_total[i])])
+                                 f"{DAILY_TOTALS['WBC'][i]:,.1f}"])
     daily_table = Table(daily_table_data, repeatRows=1)
     daily_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
                                      ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
@@ -1342,7 +1245,7 @@ try:
     enrich_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EEF4")),
                                       ("GRID", (0, 0), (-1, -1), 0.3, colors.grey), ("PADDING", (0, 0), (-1, -1), 5), ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
     story.append(enrich_table)
-    story += [Spacer(1, 12), Paragraph({"en": "Rare cell and other findings (demo data)", "ja": "希少細胞・その他の所見（サンプルデータ）", "zh": "稀有细胞与其他发现（演示数据）"}[lang], styles["Heading2"])]
+    story += [Spacer(1, 12), Paragraph({"en": "Rare cell and other findings", "ja": "希少細胞・その他の所見", "zh": "稀有细胞与其他发现"}[lang], styles["Heading2"])]
     rare_pdf_data = [["Date", "Fraction", "PLAs", "Microemboli", "CTC/CTM", "PLT Aggregates"]]
     for di, date in enumerate(DATES):
         for li, layer in enumerate(LAYERS):
