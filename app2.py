@@ -113,8 +113,8 @@ UNITS = {
 # -----------------------------
 SAMPLE_INFO = {
     "sample_id": "WZQ",
-    "age": "—",
-    "sex": "—",
+    "age": "63",
+    "sex": "M",
     "hct": "40%",
     "received_datetime": "2026-11-17 10:10",
 }
@@ -123,7 +123,7 @@ RARE_CELL_DATA = {
     "PLAs": [
         [0, 0, 0, 1, 0, 0, 0, 0],
         [0, 0, 0, 3, 0, 0, 0, 0],
-        [0, 0, 0, 3, 0, 0, 0, 0],
+        [0, 0, 0, 2, 0, 0, 0, 0],  # 2026-11-25: PLAs = 2, 全部在 Buffycoat 2
         [0, 0, 0, 0, 2, 0, 0, 0],
         [0, 0, 0, 5, 0, 0, 0, 0],
         [0, 0, 0, 4, 0, 0, 0, 0],
@@ -212,11 +212,7 @@ T = {
         "dl_all": "⬇ Download complete layer-level dataset (CSV)",
         "dl_cur": "⬇ Download current comparison (CSV)",
         "notes": "Data notes and interpretation",
-        "notes_body": """    - Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.
-    - Explicit `Not detected` entries are represented as zero.
-    - ND / Not detected and all unspecified rare-cell or PLT Aggregate entries are recorded as 0.
-    - **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).
-    """,
+        "notes_body": "- Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.\n- Explicit `Not detected` entries are represented as zero.\n- ND / Not detected and all unspecified rare-cell or PLT Aggregate entries are recorded as 0.\n- **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).\n\n**Interpretation (descriptive)**\n- Platelets are concentrated mainly in Buffycoat 2 and Buffycoat 3. Over the 7 days, the platelet share in Buffycoat 2 decreased while Buffycoat 3 increased, suggesting a downward shift of the platelet layer.\n- Red cells are almost entirely in RBC 1 and RBC 2; the RBC daily totals are stable (CV ≈ 2%).\n- White cells are enriched in Buffycoat 2 and Buffycoat 3.\n- Buffycoat 2 still contains a noticeable RBC concentration, indicating residual red-cell carry-over.\n- PLAs and Microemboli were detected almost exclusively in Buffycoat 2 and Buffycoat 3.",
         "footer": "dbCBC · Built with Python, Streamlit and Plotly",
 
         "grouping_mode": "Grouping mode",
@@ -305,10 +301,7 @@ T = {
         "dl_all": "⬇ 層ごとのデータセット全体をダウンロード (CSV)",
         "dl_cur": "⬇ 現在の比較をダウンロード (CSV)",
         "notes": "データの注意点と解釈",
-        "notes_body": """    - 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。
-    - 明示的な `Not detected` は 0 として扱っています。
-    - **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。
-    """,
+        "notes_body": "- 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。\n- 明示的な `Not detected` は 0 として扱っています。\n- ND / Not detected および特に指定のない希少細胞・PLT Aggregates の結果は 0 として記録しています。\n- **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。\n\n**解釈（記述的）**\n- 血小板は主に Buffycoat 2 と Buffycoat 3 に分布しています。7日間で Buffycoat 2 の血小板割合は低下し、Buffycoat 3 は上昇したため、血小板層が下方へ移動している可能性があります。\n- 赤血球はほぼすべて RBC 1 と RBC 2 に存在し、RBC の日別総量は安定しています（CV 約 2%）。\n- 白血球は Buffycoat 2 と Buffycoat 3 に富んでいます。\n- Buffycoat 2 には依然として一定濃度の赤血球が検出され、赤血球の残存混入が示唆されます。\n- PLAs と Microemboli はほぼ Buffycoat 2 と Buffycoat 3 のみで検出されました。",
         "footer": "dbCBC · 細胞分画解析ダッシュボード · Python・Streamlit・Plotly で構築",
 
         "grouping_mode": "グループ化モード",
@@ -397,7 +390,7 @@ T = {
         'dl_all': '⬇ 下载完整分层数据集 (CSV)',
         'dl_cur': '⬇ 下载当前比较结果 (CSV)',
         'notes': '数据说明与结果解读',
-        'notes_body': '- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n- ND / Not detected 及未特别说明的稀有细胞、PLT Aggregates 结果均按 0 记录。\n- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。',
+        'notes_body': '- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n- ND / Not detected 及未特别说明的稀有细胞、PLT Aggregates 结果均按 0 记录。\n- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。\n\n**结果解读（描述性）**\n- 血小板主要分布在 Buffycoat 2 和 Buffycoat 3。7 天内 Buffycoat 2 的血小板占比下降，Buffycoat 3 上升，提示血小板层存在向下漂移。\n- 红细胞几乎全部位于 RBC 1 和 RBC 2；RBC 每日总量较稳定（CV 约 2%）。\n- 白细胞主要富集在 Buffycoat 2 和 Buffycoat 3。\n- Buffycoat 2 中仍可检出一定浓度的红细胞，提示存在残留红细胞带入。\n- PLAs 和 Microemboli 几乎只在 Buffycoat 2 和 Buffycoat 3 中检出。',
         'footer': 'dbCBC · 细胞分层分析 · Powered by Python, Streamlit & Plotly',
         'grouping_mode': '分组模式',
         'grouping_individual': '单独分层',
@@ -640,8 +633,9 @@ sample_labels = {
     "zh": ["样本编号", "年龄", "性别", "Hct", "接收日期和时间"],
     "ja": ["サンプル ID", "年齢", "性別", "Hct", "受領日時"],
 }[lang]
+sex_display = {"en": "Male", "zh": "男", "ja": "男性"}[lang]
 si_cols = st.columns([1.0, 0.65, 0.65, 0.65, 1.7])
-si_values = [SAMPLE_INFO["sample_id"], SAMPLE_INFO["age"], SAMPLE_INFO["sex"], SAMPLE_INFO["hct"], SAMPLE_INFO["received_datetime"]]
+si_values = [SAMPLE_INFO["sample_id"], SAMPLE_INFO["age"], sex_display, SAMPLE_INFO["hct"], SAMPLE_INFO["received_datetime"]]
 for col, label, value in zip(si_cols, sample_labels, si_values):
     with col:
         st.markdown(
@@ -900,8 +894,17 @@ if is_rare:
     category_name = "Series"
     x_col = "Date"
     x_axis_title = t["chart_x_axis"]
-    category_orders = {"Date": [d[5:] for d in DATES]}
     y_unit = t["count_unit"]
+
+    if split_by_fraction:
+        series_order_list = []
+        for rare_name in selected_rare:
+            for layer in selected_rare_layers_sorted:
+                series_order_list.append(f"{rare_name} · {layer}")
+    else:
+        series_order_list = list(selected_rare)
+
+    category_orders = {"Date": [d[5:] for d in DATES], "Series": series_order_list}
 
     plot_rows = []
     for date in selected_dates:
@@ -909,7 +912,6 @@ if is_rare:
         for rare_name in selected_rare:
             matrix = get_rare_matrix(rare_name)
             if split_by_fraction:
-                # 细分：每种稀有类型 × 每个选中分层 各占一个 series
                 for li in rare_layer_indices:
                     value = float(matrix[di][li])
                     if value > 0:
@@ -919,7 +921,6 @@ if is_rare:
                             "Value": value,
                         })
             else:
-                # 不细分：每种稀有类型一个 series，值为所选分层加总
                 value = float(sum(matrix[di][i] for i in rare_layer_indices))
                 if value > 0:
                     plot_rows.append({
@@ -944,6 +945,7 @@ else:
         )
         category_name = "Layer"
         category_groups = {layer: [layer] for layer in selected_categories}
+        category_order_list = [l for l in LAYERS if l in selected_categories]
     else:
         if grouping_mode == t["grouping_preset"]:
             category_groups = {
@@ -951,6 +953,7 @@ else:
                 "Buffycoat": ["Buffycoat 1", "Buffycoat 2", "Buffycoat 3", "Buffycoat 4"],
                 "RBC": ["RBC 1", "RBC 2"],
             }
+            category_order_list = ["Plasma", "Buffycoat", "RBC"]
         else:
             st.caption(t["custom_group_caption"])
             cg1, cg2, cg3 = st.columns(3)
@@ -975,6 +978,7 @@ else:
                     "Group A": custom_a, "Group B": custom_b, "Group C": custom_c
                 }.items() if members
             }
+            category_order_list = [g for g in ["Group A", "Group B", "Group C"] if g in category_groups]
         category_name = "Group"
 
     plot_rows = []
@@ -1026,7 +1030,7 @@ else:
 
     x_col = "Date"
     x_axis_title = t["chart_x_axis"]
-    category_orders = {"Date": [d[5:] for d in DATES]}
+    category_orders = {"Date": [d[5:] for d in DATES], category_name: category_order_list}
 
 group_df = plot_df.copy()
 st.session_state["comparison_export_df"] = plot_df.copy()
@@ -1056,10 +1060,23 @@ else:
         chart_y_unit = y_unit
         chart_mode = "group" if chart_style == t["chart_grouped"] else "stack"
 
+    # 堆叠图：trace 反序 + legend 反序，使图例和堆叠均从上到下为 Plasma 1 → RBC 2
+    if chart_style in [t["chart_stacked"], t["chart_pct"]]:
+        plot_category_orders = {}
+        for k, v in category_orders.items():
+            if k == category_name:
+                plot_category_orders[k] = list(reversed(v))
+            else:
+                plot_category_orders[k] = v
+        legend_traceorder = "reversed"
+    else:
+        plot_category_orders = category_orders
+        legend_traceorder = "normal"
+
     fig = px.bar(
         chart_df, x=x_col, y="Value", color=category_name,
         barmode=chart_mode,
-        category_orders=category_orders,
+        category_orders=plot_category_orders,
         title=chart_title,
     )
     fig.update_layout(
@@ -1074,6 +1091,7 @@ else:
             t["legend_fraction"] if category_name == "Layer"
             else (t["legend_rare_series"] if category_name == "Series" else t["legend_group"])
         ),
+        legend_traceorder=legend_traceorder,
         bargap=0.18,
         margin=dict(l=20, r=20, t=65, b=30),
     )
@@ -1086,6 +1104,8 @@ else:
     pivot = plot_df.pivot_table(index=x_col, columns=category_name, values="Value", aggfunc="sum")
     if x_col == "Date":
         pivot = pivot.reindex([d[5:] for d in selected_dates])
+    order_cols = [c for c in category_orders[category_name] if c in pivot.columns]
+    pivot = pivot.reindex(columns=order_cols)
     st.dataframe(pivot, use_container_width=True)
 
 # =========================================================
@@ -1286,7 +1306,7 @@ try:
         styles[style_name].fontName = pdf_font
     story = [Paragraph({"en": "dbCBC Analysis Report", "ja": "dbCBC 分析レポート", "zh": "dbCBC 分析报告"}[lang], styles["Title"]),
              Paragraph({"en": "Seven experimental dates · Eight centrifugation fractions · Donor ID: WZQ", "ja": "7 日間の実験 · 8 つの遠心分画 · ドナー ID: WZQ", "zh": "7 个实验日期 · 8 个离心分层 · 样本编号：WZQ"}[lang], styles["Normal"]),
-             Paragraph({"en": "Age: — · Sex: — · Hct: 40% · Received: 2026-11-17 10:10", "ja": "年齢：— · 性別：— · Hct：40% · 受領：2026-11-17 10:10", "zh": "年龄：— · 性别：— · Hct：40% · 接收时间：2026-11-17 10:10"}[lang], styles["Normal"]),
+             Paragraph({"en": "Age: 63 · Sex: Male · Hct: 40% · Received: 2026-11-17 10:10", "ja": "年齢：63 · 性別：男性 · Hct：40% · 受領：2026-11-17 10:10", "zh": "年龄：63 · 性别：男 · Hct：40% · 接收时间：2026-11-17 10:10"}[lang], styles["Normal"]),
              Spacer(1, 12), Paragraph({"en": "Daily total counts", "ja": "日別総カウント", "zh": "每日总量"}[lang], styles["Heading2"])]
     daily_table_data = [["Date", "PLT (×10³)", "RBC (×10⁶)", "WBC (×10³)"]]
     for i, date in enumerate(DATES):
@@ -1335,14 +1355,4 @@ try:
                                         ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
                                         ("FONTSIZE", (0, 0), (-1, -1), 7),
                                         ("PADDING", (0, 0), (-1, -1), 4),
-                                        ("FONTNAME", (0, 0), (-1, -1), pdf_font)]))
-    story.append(rare_pdf_table)
-    doc.build(story)
-    pdf_buffer.seek(0)
-    st.download_button({"en": "⬇ Download dbCBC summary (PDF)", "ja": "⬇ dbCBC サマリーをダウンロード (PDF)", "zh": "⬇ 下载 dbCBC 汇总报告 (PDF)"}[lang], data=pdf_buffer.getvalue(),
-                       file_name="dbCBC_analysis_summary.pdf", mime="application/pdf")
-except ImportError:
-    st.info({"en": "PDF export requires reportlab. Add reportlab to requirements.txt and redeploy to enable PDF downloads.", "ja": "PDF 出力には reportlab が必要です。requirements.txt に reportlab を追加して再デプロイしてください。", "zh": "PDF 导出需要 reportlab。请在 requirements.txt 中添加 reportlab 并重新部署。"}[lang])
-
-with st.expander(t["notes"]):
-    st.markdown(t["notes_body"])
+                                        ("FONTNAME", (0, 
