@@ -215,7 +215,9 @@ T = {
             "- Layer volumes used: Plasma 1/2 = 500 μL each; Buffycoat 1–4 = 50 μL each; RBC 1/2 = 400 μL each.\n"
             "- Explicit `Not detected` entries are represented as zero.\n"
             "- ND / Not detected and all unspecified rare-cell or PLT Aggregate entries are recorded as 0.\n"
-            "- **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells)."
+            "- **Layer amount** = concentration × layer volume, i.e. the absolute cell count in that layer (scaled ×10³ or ×10⁶ cells).\n"
+            "- **Data closure**: daily totals equal the sum of (concentration × layer volume) across the eight layers, and each fraction (%) equals layer amount / daily total. There is no hidden or missing layer.\n"
+            "- **Sampling interval**: the seven sampling points span 13 calendar days with unequal spacing (1–7 days). A trend slope computed against the session index therefore overestimates the true per-day rate."
         ),
         "footer": "dbCBC · Built with Python, Streamlit and Plotly",
 
@@ -249,6 +251,11 @@ T = {
         "count_unit": "Count",
         "rare_caption": "Each color represents a rare-cell type · fraction combination. Only non-zero counts are shown, so empty fraction/date cells are omitted from the legend.",
         "rare_split_by_fraction": "Split by fraction (show each selected fraction separately)",
+
+        "i_outlier": "**Notable outliers (worth checking against source records)**: Buffycoat 1 RBC concentration on 24 Nov = {bc1_rbc:.2f} ×10⁶/μL (≈{bc1_rbc_ratio:.0f}× the other days); Buffycoat 1 WBC concentration on 29 Nov = {bc1_wbc:.2f} ×10³/μL (≈{bc1_wbc_ratio:.0f}× the other days); Plasma 1 PLT fraction on the first day (17 Nov) = {p1_first:.2f}% (later days {p1_min:.2f}–{p1_max:.2f}%).",
+        "i_wbc_trend": "**WBC daily total** trended downward overall from {first:,.0f} to {last:,.0f} ×10³ (≈{pct:+.1f}%), but the decline is not monotonic — it rebounded to {peak:,.0f} on {peak_date}.",
+        "i_rare_coloc": "**Rare-cell co-localization**: {in_plt} of {total} PLAs / Microemboli / PLT-Aggregate events ({pct:.0f}%) fall in Buffycoat 2 and Buffycoat 3, the layers with the highest PLT concentration. This supports the view that the platelet-enriched layers are also the main site of aggregates and microemboli. 25 Nov is the only day on which all three event types appeared simultaneously.",
+        "i_ctc_negative": "**CTC/CTM**: no circulating tumor cells or tumor microemboli were detected across all 7 dates × 8 fractions (total = 0). For this sample, this is a negative finding.",
 
         "sex_male": "Male",
         "sex_female": "Female",
@@ -313,7 +320,9 @@ T = {
             "- 使用した層の体積：Plasma 1/2 = 各 500 μL、Buffycoat 1–4 = 各 50 μL、RBC 1/2 = 各 400 μL。\n"
             "- 明示的な `Not detected` は 0 として扱っています。\n"
             "- ND / Not detected および特に指定のない希少細胞・PLT Aggregates の結果は 0 として記録しています。\n"
-            "- **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。"
+            "- **層あたりの細胞数** = 濃度 × 層の体積。つまりその層に入っている細胞の絶対数（×10³ または ×10⁶ cells で表示）。\n"
+            "- **データの閉合性**：日別総量は 8 層の（濃度 × 層体積）の合計に等しく、各割合 (%) は層の絶対量 ÷ 日別総量です。隠れた層や欠損層はありません。\n"
+            "- **サンプリング間隔**：7 回のサンプリングは 13 日間にわたり、間隔は 1〜7 日で一定ではありません。そのため、session 番号に対するトレンドの傾きは 1 日あたりの真の変化率を過大評価します。"
         ),
         "footer": "dbCBC · 細胞分画解析ダッシュボード · Python・Streamlit・Plotly で構築",
 
@@ -347,6 +356,11 @@ T = {
         "count_unit": "件数",
         "rare_caption": "各色は「希少細胞の種類 · 分画」の組み合わせを表します。0 件のセルは凡例から除外されます。",
         "rare_split_by_fraction": "分画ごとに分割（選択した各層を個別に表示）",
+
+        "i_outlier": "**注目すべき外れ値（元記録との照合を推奨）**：11/24 の Buffycoat 1 RBC 濃度 = {bc1_rbc:.2f} ×10⁶/μL（他日の約 {bc1_rbc_ratio:.0f} 倍）；11/29 の Buffycoat 1 WBC 濃度 = {bc1_wbc:.2f} ×10³/μL（他日の約 {bc1_wbc_ratio:.0f} 倍）；初日（11/17）の Plasma 1 PLT 割合 = {p1_first:.2f}%（以降 {p1_min:.2f}–{p1_max:.2f}%）。",
+        "i_wbc_trend": "**WBC の日別総量**は全体として {first:,.0f} から {last:,.0f} ×10³ へ低下（約 {pct:+.1f}%）しましたが、単調ではなく、{peak_date} に {peak:,.0f} まで戻しています。",
+        "i_rare_coloc": "**希少細胞の共局在**：PLAs / Microemboli / PLT Aggregates の全 {total} 件中 {in_plt} 件（{pct:.0f}%）が、PLT 濃度が最も高い Buffycoat 2 と Buffycoat 3 に集中しています。血小板が濃縮される層が、凝集体・微小塞栓の主な発生部位でもあることを示しています。11/25 は 3 種類の事象が同時に出現した唯一の日です。",
+        "i_ctc_negative": "**CTC/CTM**：7 日 × 8 分画のすべてで循環腫瘍細胞・腫瘍微小塞栓は検出されませんでした（合計 0）。本サンプルでは陰性の結果です。",
 
         "sex_male": "男性",
         "sex_female": "女性",
@@ -411,7 +425,9 @@ T = {
             "- 使用的分层体积：Plasma 1/2 各 500 μL；Buffycoat 1–4 各 50 μL；RBC 1/2 各 400 μL。\n"
             "- 原始记录中明确标记为 `Not detected` 的数据按 0 处理。\n"
             "- ND / Not detected 及未特别说明的稀有细胞、PLT Aggregates 结果均按 0 记录。\n"
-            "- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。"
+            "- **分层细胞总量** = 浓度 × 分层体积，即该分层中的细胞绝对数量（以 ×10³ 或 ×10⁶ cells 为单位）。\n"
+            "- **数据闭合性**：每日总量等于 8 个分层（浓度 × 分层体积）之和，各占比 (%) 等于分层绝对量 ÷ 每日总量；不存在隐藏层或缺失层。\n"
+            "- **采样间隔**：7 次采样横跨 13 个日历日，间隔 1–7 天不等；按 session 序号拟合的趋势斜率会高估真实日变化率。"
         ),
         'footer': 'dbCBC · 细胞分层分析 · Powered by Python, Streamlit & Plotly',
         'grouping_mode': '分组模式',
@@ -443,6 +459,11 @@ T = {
         'count_unit': '计数',
         'rare_caption': '每种颜色代表一个“稀有细胞类型 · 分层”组合；仅显示非零计数，为 0 的分层/日期不会出现在图例中。',
         'rare_split_by_fraction': '按分层细分（分别显示所选各层）',
+
+        'i_outlier': '**值得注意的异常值（建议回原始记录核对）**：11-24 Buffycoat 1 的 RBC 浓度 = {bc1_rbc:.2f} ×10⁶/μL（约为其他天的 {bc1_rbc_ratio:.0f} 倍）；11-29 Buffycoat 1 的 WBC 浓度 = {bc1_wbc:.2f} ×10³/μL（约为其他天的 {bc1_wbc_ratio:.0f} 倍）；首日（11-17）Plasma 1 的 PLT 占比 = {p1_first:.2f}%（后续日期 {p1_min:.2f}–{p1_max:.2f}%）。',
+        'i_wbc_trend': '**WBC 每日总量**总体从 {first:,.0f} 降至 {last:,.0f} ×10³（约 {pct:+.1f}%），但并非单调下降，{peak_date} 曾回升至 {peak:,.0f}。',
+        'i_rare_coloc': '**稀有细胞共定位**：PLAs / Microemboli / PLT Aggregates 共 {total} 件事件中，有 {in_plt} 件（{pct:.0f}%）落在 PLT 浓度最高的 Buffycoat 2 和 Buffycoat 3。这与富集结构完全吻合，提示血小板富集层同时也是聚集体/微栓的高发层。11-25 是三种异常事件同时出现的唯一一天。',
+        'i_ctc_negative': '**CTC/CTM**：全部 7 个日期 × 8 个分层均未检出循环肿瘤细胞 / 肿瘤微栓（合计 0），对本样本而言为阴性结果。',
 
         'sex_male': '男',
         'sex_female': '女',
@@ -1170,6 +1191,76 @@ insights.append(t["i_trend"].format(
 rbc_bc2 = np.array([row[3] for row in DATA["RBC concentration"]], dtype=float)
 wbc_bc2 = np.array([row[3] for row in DATA["WBC concentration"]], dtype=float)
 insights.append(t["i_comp"].format(rbc=rbc_bc2.mean(), wbc=wbc_bc2.mean()))
+
+# ---- 新增：异常值 ----
+bc1_idx = LAYERS.index("Buffycoat 1")
+bc1_rbc_vals = [DATA["RBC concentration"][di][bc1_idx] for di in range(len(DATES))]
+bc1_rbc_outlier = float(bc1_rbc_vals[1])
+bc1_rbc_others = [v for i, v in enumerate(bc1_rbc_vals) if i != 1]
+bc1_rbc_ratio = bc1_rbc_outlier / float(np.mean(bc1_rbc_others)) if np.mean(bc1_rbc_others) > 0 else np.nan
+
+bc1_wbc_vals = [DATA["WBC concentration"][di][bc1_idx] for di in range(len(DATES))]
+bc1_wbc_outlier = float(bc1_wbc_vals[5])
+bc1_wbc_others = [v for i, v in enumerate(bc1_wbc_vals) if i != 5]
+bc1_wbc_ratio = bc1_wbc_outlier / float(np.mean(bc1_wbc_others)) if np.mean(bc1_wbc_others) > 0 else np.nan
+
+p1_plt_first = float(DATA["PLT fraction (%)"][0][0])
+p1_plt_later = [DATA["PLT fraction (%)"][di][0] for di in range(1, len(DATES))]
+p1_plt_min = float(min(p1_plt_later))
+p1_plt_max = float(max(p1_plt_later))
+
+insights.append(t["i_outlier"].format(
+    bc1_rbc=bc1_rbc_outlier, bc1_rbc_ratio=bc1_rbc_ratio,
+    bc1_wbc=bc1_wbc_outlier, bc1_wbc_ratio=bc1_wbc_ratio,
+    p1_first=p1_plt_first, p1_min=p1_plt_min, p1_max=p1_plt_max,
+))
+
+# ---- 新增：WBC 每日总量趋势 ----
+wbc_series = DAILY_TOTALS["WBC"]
+wbc_first = wbc_series[0]
+wbc_last = wbc_series[-1]
+wbc_pct = (wbc_last - wbc_first) / wbc_first * 100
+wbc_peak_idx = int(np.argmax(wbc_series))
+wbc_peak = wbc_series[wbc_peak_idx]
+wbc_peak_date = DATES[wbc_peak_idx][5:]
+
+insights.append(t["i_wbc_trend"].format(
+    first=wbc_first, last=wbc_last, pct=wbc_pct,
+    peak=wbc_peak, peak_date=wbc_peak_date,
+))
+
+# ---- 新增：稀有细胞与 PLT 富集层共定位 ----
+bc2_idx = LAYERS.index("Buffycoat 2")
+bc3_idx = LAYERS.index("Buffycoat 3")
+plt_layers = {bc2_idx, bc3_idx}
+
+rare_total = 0
+rare_in_plt = 0
+for name in ["PLAs", "Microemboli"]:
+    m = RARE_CELL_DATA[name]
+    for di in range(len(DATES)):
+        for li in range(len(LAYERS)):
+            rare_total += m[di][li]
+            if li in plt_layers:
+                rare_in_plt += m[di][li]
+for name in ["PLT Aggregates"]:
+    m = OTHER_DATA[name]
+    for di in range(len(DATES)):
+        for li in range(len(LAYERS)):
+            rare_total += m[di][li]
+            if li in plt_layers:
+                rare_in_plt += m[di][li]
+
+rare_pct = (rare_in_plt / rare_total * 100) if rare_total > 0 else 0
+
+insights.append(t["i_rare_coloc"].format(
+    in_plt=rare_in_plt, total=rare_total, pct=rare_pct,
+))
+
+# ---- 新增：CTC/CTM 未检出 ----
+ctc_total = int(np.nansum(np.asarray(RARE_CELL_DATA["CTC/CTM"], dtype=float)))
+if ctc_total == 0:
+    insights.append(t["i_ctc_negative"])
 
 st.markdown("\n".join(f"- {s}" for s in insights))
 
