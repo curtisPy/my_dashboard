@@ -225,6 +225,51 @@ def scan_images():
     return tubes, rare_imgs
 
 
+def get_selected_points(sel):
+    """兼容不同 Streamlit 版本，从 on_select 返回值中提取 points。"""
+    if not sel:
+        return []
+    try:
+        return list(sel.selection.points)
+    except AttributeError:
+        pass
+    try:
+        return list(sel["selection"]["points"])
+    except (KeyError, TypeError):
+        pass
+    return []
+
+
+def _pt_attr(pt, name):
+    if isinstance(pt, dict):
+        return pt.get(name)
+    return getattr(pt, name, None)
+
+
+def parse_heat_point(pt):
+    """把热图点击点解析为 (完整日期, 分层)。"""
+    x_val = _pt_attr(pt, "x")
+    y_val = _pt_attr(pt, "y")
+    if not x_val or not y_val:
+        return None
+    full_date = next((d for d in DATES if d[5:] == y_val), None)
+    if full_date and x_val in LAYERS:
+        return (full_date, x_val)
+    return None
+
+
+def selectable_plotly(fig, key, **kwargs):
+    """带点击选择的 plotly_chart，旧版 Streamlit 自动降级。"""
+    try:
+        return st.plotly_chart(
+            fig, on_select="rerun", selection_mode="points",
+            key=key, **kwargs
+        )
+    except TypeError:
+        st.plotly_chart(fig, key=key, **kwargs)
+        return None
+
+
 # -----------------------------
 # 界面文字
 # -----------------------------
@@ -333,6 +378,11 @@ T = {
 
         "sex_male": "Male",
         "sex_female": "Female",
+        "click_hint_heat": "Click a heatmap cell to view that date × fraction's images.",
+        "click_hint_bar": "Click a bar in the 'by date' chart to view that day's images.",
+        "focus_label": "Focused",
+        "link_toggle": "Click-to-link",
+        "back_browse": "← Back to browse mode",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -438,6 +488,11 @@ T = {
 
         "sex_male": "男性",
         "sex_female": "女性",
+        "click_hint_heat": "ヒートマップのセルをクリックすると、その日付 × 分画の画像を表示します。",
+        "click_hint_bar": "「日付別」グラフのバーをクリックすると、その日の画像を表示します。",
+        "focus_label": "フォーカス",
+        "link_toggle": "クリック連動",
+        "back_browse": "← ブラウズモードに戻る",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -541,6 +596,11 @@ T = {
 
         'sex_male': '男',
         'sex_female': '女',
+        'click_hint_heat': '点击热图中的单元格，右侧显示该日期 × 分层的图像。',
+        'click_hint_bar': '点击左侧「按日期」柱状图的柱子，右侧显示该日全部图像。',
+        'focus_label': '聚焦',
+        'link_toggle': '点击联动',
+        'back_browse': '← 返回浏览模式',
     },
 }
 
@@ -815,8 +875,55 @@ def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
 tubes, rare_imgs = scan_images()
 
 
-def render_rare_image_gallery(rare_cat: str, key_prefix: str):
-    """在分析 tab 内渲染某个稀有细胞类型的图像浏览区。"""
+def render_rare_image_gallery(rare_cat: str, key_prefix: str, focus=None):
+    """渲染稀有细胞图像。
+
+    focus = None            → 浏览模式（选日期，看该日各层）
+    focus = (date, layer)   → 精确聚焦到某日某层
+    focus = (date, None)    → 聚焦到某日全部层
+    focus = (None, layer)   → 聚焦到某层全部日期
+    """
+    if focus:
+        focus_date, focus_layer = focus
+        dates_to_show = [focus_date] if focus_date else DATES
+        layers_to_show = [focus_layer] if focus_layer else LAYERS
+        matrix = RARE_CELL_DATA[rare_cat] if rare_cat in RARE_CELL_DATA else OTHER_DATA[rare_cat]
+
+        entries = []
+        for d in dates_to_show:
+            di = DATES.index(d)
+            for layer in layers_to_show:
+                li = LAYERS.index(layer)
+                count_val = matrix[di][li]
+                imgs = rare_imgs.get((rare_cat, d, _layer_slug(layer)), [])
+                if imgs:
+                    entries.append((d, layer, count_val, imgs))
+
+        if not entries:
+            label = f"{focus_date[5:] if focus_date else '全部日期'} · {focus_layer or '全部层'}"
+            st.info(img_t["img_empty"].format(type=rare_cat, date=label))
+            return
+
+        for d, layer, count_val, imgs in entries:
+            st.markdown(
+                f"**{d[5:]} · {layer}** "
+                f"<span style='color:#66758A;font-size:.85rem;'>"
+                f"{img_t['count_label']} {count_val:g} · "
+                f"{img_t['img_label']} {len(imgs)}</span>",
+                unsafe_allow_html=True,
+            )
+            if count_val > 0 and len(imgs) != int(count_val):
+                st.caption(img_t["mismatch"].format(n=len(imgs), c=f"{count_val:g}"))
+            n_per_row = min(2, len(imgs))
+            for start in range(0, len(imgs), n_per_row):
+                row_cols = st.columns(n_per_row)
+                for col, img in zip(row_cols, imgs[start:start + n_per_row]):
+                    with col:
+                        show_image(img, caption=img.stem)
+            st.markdown("---")
+        return
+
+    # 浏览模式
     rc1, rc2 = st.columns([1.2, 1])
     with rc1:
         rare_date = st.selectbox(
@@ -995,7 +1102,7 @@ with rare_tab:
 
     with chart_col:
         with vbox(740):
-            # 左上：热图
+            # 左上：热图（可点击选择）
             rare_fig = go.Figure(go.Heatmap(
                 z=rare_matrix, x=LAYERS, y=[d[5:] for d in DATES],
                 colorscale="Purples", zmin=0,
@@ -1008,7 +1115,10 @@ with rare_tab:
                 xaxis=dict(tickangle=-35), yaxis=dict(autorange="reversed"),
                 font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A")
             )
-            st.plotly_chart(rare_fig, use_container_width=True, config={"displaylogo": False})
+            heat_sel = selectable_plotly(
+                rare_fig, key=f"rare_heat_{rare_metric}",
+                use_container_width=True, config={"displaylogo": False}
+            )
 
             # 左下：按分层累计柱状图
             layer_totals = rare_matrix.sum(axis=0)
@@ -1020,11 +1130,25 @@ with rare_tab:
                                     xaxis_tickangle=-35, font=dict(family="Inter, Arial, sans-serif", size=11))
             st.plotly_chart(layer_fig, use_container_width=True, config={"displaylogo": False})
 
+    # 解析热图选择
+    focus = None
+    pts = get_selected_points(heat_sel)
+    if pts:
+        focus = parse_heat_point(pts[0])
+
     with img_col:
         with vbox(740):
             st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
-            st.caption(img_t["rare_cap"])
-            render_rare_image_gallery(rare_metric, "rare_tab_gallery")
+            link_on = st.checkbox(t["link_toggle"], value=True, key=f"rare_link_{rare_metric}")
+            if focus and link_on:
+                if st.button(t["back_browse"], key=f"rare_back_{rare_metric}"):
+                    st.session_state[f"rare_heat_{rare_metric}"] = None
+                    st.rerun()
+                st.caption(f"🔍 {t['focus_label']}：{focus[0][5:]} · {focus[1]}")
+                render_rare_image_gallery(rare_metric, "rare_tab_gallery", focus=focus)
+            else:
+                st.caption(img_t["rare_cap"] + " · " + t["click_hint_heat"])
+                render_rare_image_gallery(rare_metric, "rare_tab_gallery", focus=None)
 
     # 数据表全宽
     rare_table_rows = []
@@ -1044,12 +1168,15 @@ with other_tab:
 
     with chart_col:
         with vbox(700):
-            # 左上：按日期柱状图
+            # 左上：按日期柱状图（可点击选择）
             fig_other_day = px.bar(other_daily, x="Date", y="Count", text_auto=True,
                                    title={"en": "PLT Aggregates by date", "zh": "PLT Aggregates 每日检出数量", "ja": "PLT Aggregates 日別検出数"}[lang],
                                    color_discrete_sequence=["#C76D54"])
             fig_other_day.update_layout(template="plotly_white", height=310, margin=dict(l=15, r=15, t=50, b=25))
-            st.plotly_chart(fig_other_day, use_container_width=True, config={"displaylogo": False})
+            day_sel = selectable_plotly(
+                fig_other_day, key="other_day_heat",
+                use_container_width=True, config={"displaylogo": False}
+            )
 
             # 左下：按分层柱状图
             fig_other_layer = px.bar(other_layer, x="Fraction", y="Count", text_auto=True,
@@ -1058,11 +1185,29 @@ with other_tab:
             fig_other_layer.update_layout(template="plotly_white", height=310, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
             st.plotly_chart(fig_other_layer, use_container_width=True, config={"displaylogo": False})
 
+    # 解析柱状图选择
+    other_focus = None
+    pts = get_selected_points(day_sel)
+    if pts:
+        x_val = _pt_attr(pts[0], "x")
+        if x_val:
+            full_date = next((d for d in DATES if d[5:] == x_val), None)
+            if full_date:
+                other_focus = (full_date, None)
+
     with img_col:
         with vbox(700):
             st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
-            st.caption(img_t["rare_cap"])
-            render_rare_image_gallery(other_name, "other_tab_gallery")
+            link_on = st.checkbox(t["link_toggle"], value=True, key="other_link")
+            if other_focus and link_on:
+                if st.button(t["back_browse"], key="other_back"):
+                    st.session_state["other_day_heat"] = None
+                    st.rerun()
+                st.caption(f"🔍 {t['focus_label']}：{other_focus[0][5:]}")
+                render_rare_image_gallery(other_name, "other_tab_gallery", focus=other_focus)
+            else:
+                st.caption(img_t["rare_cap"] + " · " + t["click_hint_bar"])
+                render_rare_image_gallery(other_name, "other_tab_gallery", focus=None)
 
     # 数据表全宽
     other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
