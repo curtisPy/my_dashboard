@@ -187,6 +187,14 @@ def show_image(path, caption=None):
         st.image(str(path), caption=caption, use_column_width=True)
 
 
+def vbox(height: int, **kwargs):
+    """等高容器（兼容旧版 Streamlit）。"""
+    try:
+        return st.container(height=height, **kwargs)
+    except TypeError:
+        return st.container()
+
+
 def scan_images():
     """递归扫描 images/ 目录，按命名约定分类。
 
@@ -986,35 +994,37 @@ with rare_tab:
     chart_col, img_col = st.columns([1.35, 1])
 
     with chart_col:
-        # 左上：热图
-        rare_fig = go.Figure(go.Heatmap(
-            z=rare_matrix, x=LAYERS, y=[d[5:] for d in DATES],
-            colorscale="Purples", zmin=0,
-            colorbar=dict(title={"en": "Count", "zh": "数量", "ja": "個数"}[lang]),
-            hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>"
-        ))
-        rare_fig.update_layout(
-            title=rare_metric, template="plotly_white", height=320,
-            margin=dict(l=35, r=15, t=50, b=90),
-            xaxis=dict(tickangle=-35), yaxis=dict(autorange="reversed"),
-            font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A")
-        )
-        st.plotly_chart(rare_fig, use_container_width=True, config={"displaylogo": False})
+        with vbox(740):
+            # 左上：热图
+            rare_fig = go.Figure(go.Heatmap(
+                z=rare_matrix, x=LAYERS, y=[d[5:] for d in DATES],
+                colorscale="Purples", zmin=0,
+                colorbar=dict(title={"en": "Count", "zh": "数量", "ja": "個数"}[lang]),
+                hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>"
+            ))
+            rare_fig.update_layout(
+                title=rare_metric, template="plotly_white", height=330,
+                margin=dict(l=35, r=15, t=50, b=90),
+                xaxis=dict(tickangle=-35), yaxis=dict(autorange="reversed"),
+                font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A")
+            )
+            st.plotly_chart(rare_fig, use_container_width=True, config={"displaylogo": False})
 
-        # 左下：按分层累计柱状图
-        layer_totals = rare_matrix.sum(axis=0)
-        layer_df = pd.DataFrame({"Fraction": LAYERS, "Count": layer_totals})
-        layer_fig = px.bar(layer_df, x="Fraction", y="Count", text_auto=True,
-                           title={"en": "Total count by fraction", "zh": "各分层累计检出数量", "ja": "分画別の累計検出数"}[lang],
-                           color_discrete_sequence=["#7B5EA7"])
-        layer_fig.update_layout(template="plotly_white", height=320, margin=dict(l=15, r=15, t=50, b=90),
-                                xaxis_tickangle=-35, font=dict(family="Inter, Arial, sans-serif", size=11))
-        st.plotly_chart(layer_fig, use_container_width=True, config={"displaylogo": False})
+            # 左下：按分层累计柱状图
+            layer_totals = rare_matrix.sum(axis=0)
+            layer_df = pd.DataFrame({"Fraction": LAYERS, "Count": layer_totals})
+            layer_fig = px.bar(layer_df, x="Fraction", y="Count", text_auto=True,
+                               title={"en": "Total count by fraction", "zh": "各分层累计检出数量", "ja": "分画別の累計検出数"}[lang],
+                               color_discrete_sequence=["#7B5EA7"])
+            layer_fig.update_layout(template="plotly_white", height=330, margin=dict(l=15, r=15, t=50, b=90),
+                                    xaxis_tickangle=-35, font=dict(family="Inter, Arial, sans-serif", size=11))
+            st.plotly_chart(layer_fig, use_container_width=True, config={"displaylogo": False})
 
     with img_col:
-        st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
-        st.caption(img_t["rare_cap"])
-        render_rare_image_gallery(rare_metric, "rare_tab_gallery")
+        with vbox(740):
+            st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
+            st.caption(img_t["rare_cap"])
+            render_rare_image_gallery(rare_metric, "rare_tab_gallery")
 
     # 数据表全宽
     rare_table_rows = []
@@ -1033,24 +1043,26 @@ with other_tab:
     chart_col, img_col = st.columns([1.35, 1])
 
     with chart_col:
-        # 左上：按日期柱状图
-        fig_other_day = px.bar(other_daily, x="Date", y="Count", text_auto=True,
-                               title={"en": "PLT Aggregates by date", "zh": "PLT Aggregates 每日检出数量", "ja": "PLT Aggregates 日別検出数"}[lang],
-                               color_discrete_sequence=["#C76D54"])
-        fig_other_day.update_layout(template="plotly_white", height=300, margin=dict(l=15, r=15, t=50, b=25))
-        st.plotly_chart(fig_other_day, use_container_width=True, config={"displaylogo": False})
+        with vbox(700):
+            # 左上：按日期柱状图
+            fig_other_day = px.bar(other_daily, x="Date", y="Count", text_auto=True,
+                                   title={"en": "PLT Aggregates by date", "zh": "PLT Aggregates 每日检出数量", "ja": "PLT Aggregates 日別検出数"}[lang],
+                                   color_discrete_sequence=["#C76D54"])
+            fig_other_day.update_layout(template="plotly_white", height=310, margin=dict(l=15, r=15, t=50, b=25))
+            st.plotly_chart(fig_other_day, use_container_width=True, config={"displaylogo": False})
 
-        # 左下：按分层柱状图
-        fig_other_layer = px.bar(other_layer, x="Fraction", y="Count", text_auto=True,
-                                 title={"en": "PLT Aggregates by fraction", "zh": "PLT Aggregates 各分层检出数量", "ja": "PLT Aggregates 分画別検出数"}[lang],
-                                 color_discrete_sequence=["#C76D54"])
-        fig_other_layer.update_layout(template="plotly_white", height=300, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
-        st.plotly_chart(fig_other_layer, use_container_width=True, config={"displaylogo": False})
+            # 左下：按分层柱状图
+            fig_other_layer = px.bar(other_layer, x="Fraction", y="Count", text_auto=True,
+                                     title={"en": "PLT Aggregates by fraction", "zh": "PLT Aggregates 各分层检出数量", "ja": "PLT Aggregates 分画別検出数"}[lang],
+                                     color_discrete_sequence=["#C76D54"])
+            fig_other_layer.update_layout(template="plotly_white", height=310, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
+            st.plotly_chart(fig_other_layer, use_container_width=True, config={"displaylogo": False})
 
     with img_col:
-        st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
-        st.caption(img_t["rare_cap"])
-        render_rare_image_gallery(other_name, "other_tab_gallery")
+        with vbox(700):
+            st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
+            st.caption(img_t["rare_cap"])
+            render_rare_image_gallery(other_name, "other_tab_gallery")
 
     # 数据表全宽
     other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
