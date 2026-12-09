@@ -851,7 +851,7 @@ def render_rare_image_gallery(rare_cat: str, key_prefix: str):
         )
         if count_val > 0 and len(imgs) != int(count_val):
             st.caption(img_t["mismatch"].format(n=len(imgs), c=f"{count_val:g}"))
-        n_per_row = min(3, len(imgs))
+        n_per_row = min(2, len(imgs))
         for start in range(0, len(imgs), n_per_row):
             row_cols = st.columns(n_per_row)
             for col, img in zip(row_cols, imgs[start:start + n_per_row]):
@@ -975,14 +975,18 @@ rare_tab, other_tab = st.tabs({
     "zh": ["稀有细胞", "其他项目"],
     "ja": ["希少細胞", "その他"],
 }[lang])
+
 with rare_tab:
     rare_metric = st.selectbox(
         {"en": "Rare-cell parameter", "zh": "稀有细胞项目", "ja": "希少細胞項目"}[lang],
         list(RARE_CELL_DATA.keys()), key="rare_cell_metric"
     )
     rare_matrix = np.asarray(RARE_CELL_DATA[rare_metric], dtype=float)
-    left, right = st.columns([1.35, 1])
-    with left:
+
+    chart_col, img_col = st.columns([1.35, 1])
+
+    with chart_col:
+        # 左上：热图
         rare_fig = go.Figure(go.Heatmap(
             z=rare_matrix, x=LAYERS, y=[d[5:] for d in DATES],
             colorscale="Purples", zmin=0,
@@ -990,21 +994,29 @@ with rare_tab:
             hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>"
         ))
         rare_fig.update_layout(
-            title=rare_metric, template="plotly_white", height=350,
+            title=rare_metric, template="plotly_white", height=320,
             margin=dict(l=35, r=15, t=50, b=90),
             xaxis=dict(tickangle=-35), yaxis=dict(autorange="reversed"),
             font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A")
         )
         st.plotly_chart(rare_fig, use_container_width=True, config={"displaylogo": False})
-    with right:
+
+        # 左下：按分层累计柱状图
         layer_totals = rare_matrix.sum(axis=0)
         layer_df = pd.DataFrame({"Fraction": LAYERS, "Count": layer_totals})
         layer_fig = px.bar(layer_df, x="Fraction", y="Count", text_auto=True,
                            title={"en": "Total count by fraction", "zh": "各分层累计检出数量", "ja": "分画別の累計検出数"}[lang],
                            color_discrete_sequence=["#7B5EA7"])
-        layer_fig.update_layout(template="plotly_white", height=350, margin=dict(l=15, r=15, t=50, b=90),
+        layer_fig.update_layout(template="plotly_white", height=320, margin=dict(l=15, r=15, t=50, b=90),
                                 xaxis_tickangle=-35, font=dict(family="Inter, Arial, sans-serif", size=11))
         st.plotly_chart(layer_fig, use_container_width=True, config={"displaylogo": False})
+
+    with img_col:
+        st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
+        st.caption(img_t["rare_cap"])
+        render_rare_image_gallery(rare_metric, "rare_tab_gallery")
+
+    # 数据表全宽
     rare_table_rows = []
     for di, date in enumerate(DATES):
         for li, layer in enumerate(LAYERS):
@@ -1012,34 +1024,38 @@ with rare_tab:
                                     **{key: int(value[di][li]) for key, value in RARE_CELL_DATA.items()}})
     st.dataframe(pd.DataFrame(rare_table_rows), use_container_width=True, hide_index=True)
 
-    st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
-    st.caption(img_t["rare_cap"])
-    render_rare_image_gallery(rare_metric, "rare_tab_gallery")
 with other_tab:
     other_name = "PLT Aggregates"
     other_matrix = np.asarray(OTHER_DATA[other_name], dtype=float)
     other_daily = pd.DataFrame({"Date": [d[5:] for d in DATES], "Count": other_matrix.sum(axis=1)})
     other_layer = pd.DataFrame({"Fraction": LAYERS, "Count": other_matrix.sum(axis=0)})
-    oc1, oc2 = st.columns(2)
-    with oc1:
+
+    chart_col, img_col = st.columns([1.35, 1])
+
+    with chart_col:
+        # 左上：按日期柱状图
         fig_other_day = px.bar(other_daily, x="Date", y="Count", text_auto=True,
                                title={"en": "PLT Aggregates by date", "zh": "PLT Aggregates 每日检出数量", "ja": "PLT Aggregates 日別検出数"}[lang],
                                color_discrete_sequence=["#C76D54"])
-        fig_other_day.update_layout(template="plotly_white", height=320, margin=dict(l=15, r=15, t=50, b=25))
+        fig_other_day.update_layout(template="plotly_white", height=300, margin=dict(l=15, r=15, t=50, b=25))
         st.plotly_chart(fig_other_day, use_container_width=True, config={"displaylogo": False})
-    with oc2:
+
+        # 左下：按分层柱状图
         fig_other_layer = px.bar(other_layer, x="Fraction", y="Count", text_auto=True,
                                  title={"en": "PLT Aggregates by fraction", "zh": "PLT Aggregates 各分层检出数量", "ja": "PLT Aggregates 分画別検出数"}[lang],
                                  color_discrete_sequence=["#C76D54"])
-        fig_other_layer.update_layout(template="plotly_white", height=320, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
+        fig_other_layer.update_layout(template="plotly_white", height=300, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
         st.plotly_chart(fig_other_layer, use_container_width=True, config={"displaylogo": False})
+
+    with img_col:
+        st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
+        st.caption(img_t["rare_cap"])
+        render_rare_image_gallery(other_name, "other_tab_gallery")
+
+    # 数据表全宽
     other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
                   for di, date in enumerate(DATES) for li, layer in enumerate(LAYERS)]
     st.dataframe(pd.DataFrame(other_rows), use_container_width=True, hide_index=True)
-
-    st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
-    st.caption(img_t["rare_cap"])
-    render_rare_image_gallery(other_name, "other_tab_gallery")
 
 # =========================================================
 # Section 2 · Interactive comparison
