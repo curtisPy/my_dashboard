@@ -157,7 +157,7 @@ OTHER_DATA = {
 }
 
 # -----------------------------
-# 实验图像（扁平 images/ 目录 + 双下划线命名）
+# 实验图像（扁平 images/ 目录 + 双下划线命名，兼容子目录）
 # -----------------------------
 IMAGE_ROOT = Path(__file__).resolve().parent / "images"
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -188,7 +188,7 @@ def show_image(path, caption=None):
 
 
 def scan_images():
-    """扫描 images/ 目录，按命名约定分类。
+    """递归扫描 images/ 目录，按命名约定分类。
 
     返回:
       tubes:     {date: [Path, ...]}
@@ -198,7 +198,7 @@ def scan_images():
     if not IMAGE_ROOT.is_dir():
         return tubes, rare_imgs
 
-    for p in sorted(IMAGE_ROOT.iterdir(), key=_natkey):
+    for p in sorted(IMAGE_ROOT.rglob("*"), key=_natkey):
         if not p.is_file() or p.suffix.lower() not in _IMG_EXTS:
             continue
         parts = p.stem.split("__")
@@ -539,7 +539,7 @@ T = {
 t = T[lang]
 
 # -----------------------------
-# 第 5 节：实验图像记录 多语言文案
+# 实验图像记录 多语言文案
 # -----------------------------
 IMG_T = {
     "en": {
@@ -547,7 +547,7 @@ IMG_T = {
         "tube_title": "Daily centrifugation tube photographs",
         "tube_cap": "One photograph per experiment day.",
         "rare_title": "Rare-cell and finding image gallery",
-        "rare_cap": "Choose a category and a date to browse the photographs captured for each fraction.",
+        "rare_cap": "Choose a date to browse the photographs captured for each fraction.",
         "rare_type": "Category",
         "img_date": "Date",
         "img_missing": "No image",
@@ -557,13 +557,14 @@ IMG_T = {
         "count_label": "count",
         "img_label": "images",
         "mismatch": "⚠️ Image count ({n}) differs from recorded count ({c}); please verify.",
+        "img_gallery": "Image gallery",
     },
     "zh": {
         "sec5": "5. 实验图像记录",
         "tube_title": "每日离心试管照片",
         "tube_cap": "每个实验日一张照片。",
         "rare_title": "稀有细胞与异常事件图像",
-        "rare_cap": "选择类别与日期，浏览该日各分层拍摄的图像。",
+        "rare_cap": "选择日期，浏览该日各分层拍摄的图像。",
         "rare_type": "类别",
         "img_date": "日期",
         "img_missing": "暂无图像",
@@ -573,13 +574,14 @@ IMG_T = {
         "count_label": "计数",
         "img_label": "图片",
         "mismatch": "⚠️ 图片数（{n}）与记录计数（{c}）不一致，请核对。",
+        "img_gallery": "图像记录",
     },
     "ja": {
         "sec5": "5. 実験画像の記録",
         "tube_title": "日別の遠心チューブ写真",
         "tube_cap": "実験日ごとに 1 枚の写真。",
         "rare_title": "希少細胞・所見の画像ギャラリー",
-        "rare_cap": "カテゴリと日付を選んで、分画ごとの写真を表示します。",
+        "rare_cap": "日付を選んで、分画ごとの写真を表示します。",
         "rare_type": "カテゴリ",
         "img_date": "日付",
         "img_missing": "画像なし",
@@ -589,6 +591,7 @@ IMG_T = {
         "count_label": "カウント",
         "img_label": "枚",
         "mismatch": "⚠️ 画像数（{n}）が記録カウント（{c}）と一致しません。確認してください。",
+        "img_gallery": "画像ギャラリー",
     },
 }
 img_t = IMG_T[lang]
@@ -800,6 +803,63 @@ def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
     """
 
 
+# 图像索引在 Section 1 使用之前一次性构建
+tubes, rare_imgs = scan_images()
+
+
+def render_rare_image_gallery(rare_cat: str, key_prefix: str):
+    """在分析 tab 内渲染某个稀有细胞类型的图像浏览区。"""
+    rc1, rc2 = st.columns([1.2, 1])
+    with rc1:
+        rare_date = st.selectbox(
+            img_t["img_date"], DATES,
+            format_func=lambda x: x[5:],
+            key=f"{key_prefix}_date",
+        )
+    with rc2:
+        only_pos = st.checkbox(
+            img_t["only_positive"], value=False,
+            key=f"{key_prefix}_only_pos",
+        )
+
+    di = DATES.index(rare_date)
+    matrix = RARE_CELL_DATA[rare_cat] if rare_cat in RARE_CELL_DATA else OTHER_DATA[rare_cat]
+
+    grouped = []
+    for li, layer in enumerate(LAYERS):
+        count_val = matrix[di][li]
+        if only_pos and count_val <= 0:
+            continue
+        imgs = rare_imgs.get((rare_cat, rare_date, _layer_slug(layer)), [])
+        if imgs:
+            grouped.append((layer, count_val, imgs))
+
+    n_imgs = sum(len(imgs) for _, _, imgs in grouped)
+    st.caption(img_t["img_count"].format(n=n_imgs, total=len(LAYERS)))
+
+    if not grouped:
+        st.info(img_t["img_empty"].format(type=rare_cat, date=rare_date[5:]))
+        return
+
+    for layer, count_val, imgs in grouped:
+        st.markdown(
+            f"**{layer}** · {rare_cat} "
+            f"<span style='color:#66758A;font-size:.85rem;'>"
+            f"{img_t['count_label']} {count_val:g} · "
+            f"{img_t['img_label']} {len(imgs)}</span>",
+            unsafe_allow_html=True,
+        )
+        if count_val > 0 and len(imgs) != int(count_val):
+            st.caption(img_t["mismatch"].format(n=len(imgs), c=f"{count_val:g}"))
+        n_per_row = min(3, len(imgs))
+        for start in range(0, len(imgs), n_per_row):
+            row_cols = st.columns(n_per_row)
+            for col, img in zip(row_cols, imgs[start:start + n_per_row]):
+                with col:
+                    show_image(img, caption=img.stem)
+        st.markdown("---")
+
+
 # =========================================================
 # Section 1 · Complete data overview
 # =========================================================
@@ -951,6 +1011,10 @@ with rare_tab:
             rare_table_rows.append({"Date": date, "Fraction": layer,
                                     **{key: int(value[di][li]) for key, value in RARE_CELL_DATA.items()}})
     st.dataframe(pd.DataFrame(rare_table_rows), use_container_width=True, hide_index=True)
+
+    st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
+    st.caption(img_t["rare_cap"])
+    render_rare_image_gallery(rare_metric, "rare_tab_gallery")
 with other_tab:
     other_name = "PLT Aggregates"
     other_matrix = np.asarray(OTHER_DATA[other_name], dtype=float)
@@ -972,6 +1036,10 @@ with other_tab:
     other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
                   for di, date in enumerate(DATES) for li, layer in enumerate(LAYERS)]
     st.dataframe(pd.DataFrame(other_rows), use_container_width=True, hide_index=True)
+
+    st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
+    st.caption(img_t["rare_cap"])
+    render_rare_image_gallery(other_name, "other_tab_gallery")
 
 # =========================================================
 # Section 2 · Interactive comparison
@@ -1643,14 +1711,11 @@ except ImportError:
     )
 
 # =========================================================
-# Section 5 · Experimental image records
+# Section 5 · Experimental image records（仅试管图）
 # =========================================================
 st.markdown('<div id="section-5" style="scroll-margin-top: 80px;"></div>', unsafe_allow_html=True)
 st.markdown(section_banner("🖼️", img_t["sec5"], "#8A6D3B", "#C9A96A"), unsafe_allow_html=True)
 
-tubes, rare_imgs = scan_images()
-
-# ---------- 每日离心试管照片 ----------
 st.markdown(f"#### 🧪 {img_t['tube_title']}")
 st.caption(img_t["tube_cap"])
 tube_cols = st.columns(4)
@@ -1667,56 +1732,6 @@ for idx, date in enumerate(DATES):
                 f'{date[5:]}<br>{img_t["img_missing"]}</div>',
                 unsafe_allow_html=True,
             )
-
-st.markdown("---")
-
-# ---------- 稀有细胞 / 异常事件图像 ----------
-st.markdown(f"#### 🔬 {img_t['rare_title']}")
-st.caption(img_t["rare_cap"])
-
-rc1, rc2, rc3 = st.columns([1.1, 0.9, 1.5])
-with rc1:
-    rare_cat = st.selectbox(img_t["rare_type"], list(RARE_TYPE_TOKEN.keys()), key="img_rare_cat")
-with rc2:
-    rare_date = st.selectbox(img_t["img_date"], DATES, format_func=lambda x: x[5:], key="img_rare_date")
-with rc3:
-    only_pos = st.checkbox(img_t["only_positive"], value=False, key="img_only_positive")
-
-di = DATES.index(rare_date)
-matrix = RARE_CELL_DATA[rare_cat] if rare_cat in RARE_CELL_DATA else OTHER_DATA[rare_cat]
-
-grouped = []  # [(layer, count_val, [Path, ...]), ...]
-for li, layer in enumerate(LAYERS):
-    count_val = matrix[di][li]
-    if only_pos and count_val <= 0:
-        continue
-    imgs = rare_imgs.get((rare_cat, rare_date, _layer_slug(layer)), [])
-    if imgs:
-        grouped.append((layer, count_val, imgs))
-
-n_imgs = sum(len(imgs) for _, _, imgs in grouped)
-st.caption(img_t["img_count"].format(n=n_imgs, total=len(LAYERS)))
-
-if not grouped:
-    st.info(img_t["img_empty"].format(type=rare_cat, date=rare_date[5:]))
-else:
-    for layer, count_val, imgs in grouped:
-        st.markdown(
-            f"**{layer}** · {rare_cat} "
-            f"<span style='color:#66758A;font-size:.85rem;'>"
-            f"{img_t['count_label']} {count_val:g} · "
-            f"{img_t['img_label']} {len(imgs)}</span>",
-            unsafe_allow_html=True,
-        )
-        if count_val > 0 and len(imgs) != int(count_val):
-            st.caption(img_t["mismatch"].format(n=len(imgs), c=f"{count_val:g}"))
-        n_per_row = min(3, len(imgs))
-        for start in range(0, len(imgs), n_per_row):
-            row_cols = st.columns(n_per_row)
-            for col, img in zip(row_cols, imgs[start:start + n_per_row]):
-                with col:
-                    show_image(img, caption=img.stem)
-        st.markdown("---")
 
 # =========================================================
 # Data notes
