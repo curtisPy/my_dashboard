@@ -244,12 +244,28 @@ def _pt_attr(pt, name):
 
 
 def parse_heat_point(pt):
-    """点击点 -> (完整日期, 分层)。透明散点的 x=layer, y=date[5:]，与热图一致。"""
+    """
+    将 Plotly 选中的透明点击层点解析为 (完整日期, 分层)。
+    优先使用 customdata，避免仅靠坐标文本匹配造成日期/分层解析失败。
+    """
+    custom = _pt_attr(pt, "customdata")
+    if custom is not None:
+        try:
+            date_value, layer_value = custom[0], custom[1]
+            if date_value in DATES and layer_value in LAYERS:
+                return (date_value, layer_value)
+        except (TypeError, IndexError, KeyError):
+            pass
+
     x_val = _pt_attr(pt, "x")
     y_val = _pt_attr(pt, "y")
-    if not x_val or not y_val:
+    if x_val is None or y_val is None:
         return None
-    full_date = next((d for d in DATES if d[5:] == y_val), None)
+
+    # 兼容 Plotly/Streamlit 返回完整日期或 MM-DD 日期两种形式
+    full_date = y_val if y_val in DATES else next(
+        (d for d in DATES if d[5:] == str(y_val)), None
+    )
     if full_date and x_val in LAYERS:
         return (full_date, x_val)
     return None
@@ -268,17 +284,30 @@ def selectable_plotly(fig, key, **kwargs):
     return None
 
 
-def add_click_targets(fig, x_categories, y_categories, size=30):
-    """在图上叠加透明散点层，使 on_select 能稳定捕获点击。"""
-    xs, ys = [], []
+def add_click_targets(fig, x_categories, y_categories, size=34):
+    """
+    在每个热图单元格中心叠加一个几乎透明的 Scatter 点击目标。
+    customdata 携带完整日期和分层名称，避免依赖 Plotly 的曲线序号推断。
+    """
+    xs, ys, custom = [], [], []
     for y in y_categories:
+        full_date = next((d for d in DATES if d[5:] == str(y)), str(y))
         for x in x_categories:
             xs.append(x)
             ys.append(y)
+            custom.append([full_date, x])
+
     fig.add_trace(go.Scatter(
-        x=xs, y=ys,
+        x=xs,
+        y=ys,
+        customdata=custom,
         mode="markers",
-        marker=dict(size=size, color="rgba(0,0,0,0.01)", line=dict(width=0)),
+        marker=dict(
+            size=size,
+            color="rgba(0,0,0,0.015)",
+            line=dict(width=0),
+        ),
+        opacity=0.02,
         showlegend=False,
         hoverinfo="skip",
         name="__hit__",
@@ -1033,13 +1062,22 @@ with rare_tab:
                     title=dict(text=rare_type, x=0.01, xanchor="left"),
                     template="plotly_white", height=210,
                     margin=dict(l=35, r=15, t=40, b=60),
-                    xaxis=dict(tickangle=-35),
-                    yaxis=dict(autorange="reversed"),
+                    xaxis=dict(
+                        tickangle=-35,
+                        categoryorder="array",
+                        categoryarray=LAYERS,
+                    ),
+                    yaxis=dict(
+                        autorange="reversed",
+                        categoryorder="array",
+                        categoryarray=[d[5:] for d in DATES],
+                    ),
                     clickmode="event+select",
+                    dragmode=False,
                     font=dict(family="Inter, Arial, sans-serif", size=10, color="#34445A")
                 )
-                # 关键：叠加透明散点层，让 on_select 能捕获点击
-                add_click_targets(fig, LAYERS, [d[5:] for d in DATES], size=30)
+                # 点击层与热图共用相同坐标；每个点都带有完整日期和分层信息
+                add_click_targets(fig, LAYERS, [d[5:] for d in DATES], size=34)
 
                 sel_key = f"rare_heat_{RARE_TYPE_TOKEN[rare_type]}"
                 sel = selectable_plotly(
@@ -1048,24 +1086,34 @@ with rare_tab:
                 )
                 heat_sels[rare_type] = sel
 
-    # 处理热图点击 -> 同步到右侧控件（只处理新的点击，避免反复覆盖）
+    # 处理热图点击 -> 同步到右侧图像面板
+    # 注意：不要硬编码 curve_number >= 1。Plotly/Streamlit 不同版本返回的
+    # point 字段可能略有差异；通过 customdata 识别点击目标更可靠。
     for rare_type, sel in heat_sels.items():
         pts = get_selected_points(sel)
         if not pts:
             continue
-        # 优先取散点层（name == "__hit__"）返回的点；没有则取第一个
-        chosen = None
-        for pt in pts:
-            if _pt_attr(pt, "curve_number") is not None and _pt_attr(pt, "curve_number") >= 1:
-                chosen = pt
+
+        # Streamlit 返回的 selection.points 通常按点序排列；
+        # 从最后一个点开始找本次有效点击，避免旧选择点遮蔽新点击。
+        point = None
+        for pt in reversed(pts):
+            point = parse_heat_point(pt)
+            if point is not None:
                 break
-        if chosen is None:
-            chosen = pts[0]
-        point = parse_heat_point(chosen)
-        if not point:
+
+        if point is None:
             continue
+
         click_key = (rare_type, point[0], point[1])
-        if click_key != st.session_state.rare_last_click:
+        current_key = (
+            st.session_state.get("rare_type_sel"),
+            st.session_state.get("rare_date_sel"),
+            st.session_state.get("rare_layer_sel"),
+        )
+
+        # 仅当目标确实变化时更新控件状态并 rerun
+        if click_key != current_key:
             st.session_state.rare_last_click = click_key
             st.session_state.rare_type_sel = rare_type
             st.session_state.rare_date_sel = point[0]
@@ -1112,6 +1160,10 @@ with rare_tab:
                 st.info(t["no_image_for"].format(
                     type=type_sel, date=date_sel[5:], layer=layer_sel
                 ))
+                st.caption(
+                    "Image filename format: "
+                    f"rare__{RARE_TYPE_TOKEN[type_sel]}__{date_sel}__{_layer_slug(layer_sel)}__*.jpg"
+                )
             else:
                 for img in imgs:
                     show_image(img, caption=img.stem)
