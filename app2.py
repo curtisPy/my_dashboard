@@ -25,6 +25,13 @@ with st.sidebar:
     lang_choice = st.radio("Language / 语言 / 言語", ["English", "简体中文", "日本語"], index=0)
 lang = {"English": "en", "简体中文": "zh", "日本語": "ja"}[lang_choice]
 
+# Streamlit 版本检测（on_select 需要 >= 1.35）
+try:
+    _st_ver = tuple(int(x) for x in st.__version__.split(".")[:2])
+except Exception:
+    _st_ver = (0, 0)
+SUPPORTS_ON_SELECT = _st_ver >= (1, 35)
+
 # -----------------------------
 # 原始数据
 # -----------------------------
@@ -126,7 +133,7 @@ RARE_CELL_DATA = {
     "PLAs": [
         [0, 0, 0, 1, 0, 0, 0, 0],
         [0, 0, 0, 3, 0, 0, 0, 0],
-        [0, 0, 0, 2, 0, 0, 0, 0],  # 11-25: PLAs = 2，全部在 Buffycoat 2
+        [0, 0, 0, 2, 0, 0, 0, 0],
         [0, 0, 0, 0, 2, 0, 0, 0],
         [0, 0, 0, 5, 0, 0, 0, 0],
         [0, 0, 0, 4, 0, 0, 0, 0],
@@ -157,12 +164,11 @@ OTHER_DATA = {
 }
 
 # -----------------------------
-# 实验图像（扁平 images/ 目录 + 双下划线命名，兼容子目录）
+# 实验图像
 # -----------------------------
 IMAGE_ROOT = Path(__file__).resolve().parent / "images"
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
-# 稀有细胞类型 → 文件名里的 token
 RARE_TYPE_TOKEN = {
     "PLAs": "PLAs",
     "Microemboli": "Microemboli",
@@ -188,7 +194,6 @@ def show_image(path, caption=None):
 
 
 def vbox(height: int, **kwargs):
-    """等高容器（兼容旧版 Streamlit）。"""
     try:
         return st.container(height=height, **kwargs)
     except TypeError:
@@ -196,12 +201,6 @@ def vbox(height: int, **kwargs):
 
 
 def scan_images():
-    """递归扫描 images/ 目录，按命名约定分类。
-
-    返回:
-      tubes:     {date: [Path, ...]}
-      rare_imgs: {(rare_type, date, layer_slug): [Path, ...]}
-    """
     tubes, rare_imgs = {}, {}
     if not IMAGE_ROOT.is_dir():
         return tubes, rare_imgs
@@ -214,7 +213,6 @@ def scan_images():
 
         if head == "tube" and len(parts) >= 2:
             tubes.setdefault(parts[1], []).append(p)
-
         elif head == "rare" and len(parts) >= 4:
             type_token, date, layer = parts[1], parts[2], parts[3]
             rare_type = _TOKEN_TO_RARE.get(type_token)
@@ -226,7 +224,6 @@ def scan_images():
 
 
 def get_selected_points(sel):
-    """兼容不同 Streamlit 版本，从 on_select 返回值中提取 points。"""
     if not sel:
         return []
     try:
@@ -247,7 +244,7 @@ def _pt_attr(pt, name):
 
 
 def parse_heat_point(pt):
-    """把热图点击点解析为 (完整日期, 分层)。"""
+    """热图点击点 -> (完整日期, 分层)。"""
     x_val = _pt_attr(pt, "x")
     y_val = _pt_attr(pt, "y")
     if not x_val or not y_val:
@@ -259,15 +256,16 @@ def parse_heat_point(pt):
 
 
 def selectable_plotly(fig, key, **kwargs):
-    """带点击选择的 plotly_chart，旧版 Streamlit 自动降级。"""
-    try:
-        return st.plotly_chart(
-            fig, on_select="rerun", selection_mode="points",
-            key=key, **kwargs
-        )
-    except TypeError:
-        st.plotly_chart(fig, key=key, **kwargs)
-        return None
+    if SUPPORTS_ON_SELECT:
+        try:
+            return st.plotly_chart(
+                fig, on_select="rerun", selection_mode="points",
+                key=key, **kwargs
+            )
+        except TypeError:
+            pass
+    st.plotly_chart(fig, key=key, **kwargs)
+    return None
 
 
 # -----------------------------
@@ -378,11 +376,13 @@ T = {
 
         "sex_male": "Male",
         "sex_female": "Female",
-        "click_hint_heat": "Click a heatmap cell to view that date × fraction's images.",
-        "click_hint_bar": "Click a bar in the 'by date' chart to view that day's images.",
-        "focus_label": "Focused",
-        "link_toggle": "Click-to-link",
-        "back_browse": "← Back to browse mode",
+        "click_hint": "Click a heatmap cell to jump to that date × fraction; you can also use the controls on the right.",
+        "focus_type": "Rare-cell type",
+        "focus_date": "Date",
+        "focus_layer": "Fraction",
+        "no_image_for": "No image for {type} · {date} · {layer}.",
+        "click_version_warn": "Heatmap click needs Streamlit ≥ 1.35. Current version: {ver}. Use the controls on the right instead.",
+        "count_short": "count",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -488,11 +488,13 @@ T = {
 
         "sex_male": "男性",
         "sex_female": "女性",
-        "click_hint_heat": "ヒートマップのセルをクリックすると、その日付 × 分画の画像を表示します。",
-        "click_hint_bar": "「日付別」グラフのバーをクリックすると、その日の画像を表示します。",
-        "focus_label": "フォーカス",
-        "link_toggle": "クリック連動",
-        "back_browse": "← ブラウズモードに戻る",
+        "click_hint": "ヒートマップのセルをクリックすると、その日付 × 分画にジャンプします。右の操作パネルも使えます。",
+        "focus_type": "希少細胞の種類",
+        "focus_date": "日付",
+        "focus_layer": "分画",
+        "no_image_for": "{type} · {date} · {layer} の画像はありません。",
+        "click_version_warn": "ヒートマップのクリックには Streamlit 1.35 以上が必要です。現在のバージョン：{ver}。右の操作パネルをご利用ください。",
+        "count_short": "カウント",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -596,11 +598,13 @@ T = {
 
         'sex_male': '男',
         'sex_female': '女',
-        'click_hint_heat': '点击热图中的单元格，右侧显示该日期 × 分层的图像。',
-        'click_hint_bar': '点击左侧「按日期」柱状图的柱子，右侧显示该日全部图像。',
-        'focus_label': '聚焦',
-        'link_toggle': '点击联动',
-        'back_browse': '← 返回浏览模式',
+        'click_hint': '点击热图单元格可跳转到该「日期 × 分层」；也可使用右侧控件。',
+        'focus_type': '稀有细胞类型',
+        'focus_date': '日期',
+        'focus_layer': '分层',
+        'no_image_for': '{type} · {date} · {layer} 暂无图像。',
+        'click_version_warn': '热图点击需要 Streamlit ≥ 1.35，当前版本：{ver}。请使用右侧控件。',
+        'count_short': '计数',
     },
 }
 
@@ -614,14 +618,10 @@ IMG_T = {
         "sec5": "5. Experimental image records",
         "tube_title": "Daily centrifugation tube photographs",
         "tube_cap": "One photograph per experiment day.",
-        "rare_title": "Rare-cell and finding image gallery",
         "rare_cap": "Choose a date to browse the photographs captured for each fraction.",
-        "rare_type": "Category",
-        "img_date": "Date",
         "img_missing": "No image",
         "img_empty": "No images found for {type} on {date}.",
         "img_count": "{n} / {total} fractions have images",
-        "only_positive": "Only show fractions with a non-zero count on this date",
         "count_label": "count",
         "img_label": "images",
         "mismatch": "⚠️ Image count ({n}) differs from recorded count ({c}); please verify.",
@@ -631,14 +631,10 @@ IMG_T = {
         "sec5": "5. 实验图像记录",
         "tube_title": "每日离心试管照片",
         "tube_cap": "每个实验日一张照片。",
-        "rare_title": "稀有细胞与异常事件图像",
         "rare_cap": "选择日期，浏览该日各分层拍摄的图像。",
-        "rare_type": "类别",
-        "img_date": "日期",
         "img_missing": "暂无图像",
         "img_empty": "{date} 的 {type} 暂无图像。",
         "img_count": "{n} / {total} 个分层有图像",
-        "only_positive": "仅显示当日计数非零的分层",
         "count_label": "计数",
         "img_label": "图片",
         "mismatch": "⚠️ 图片数（{n}）与记录计数（{c}）不一致，请核对。",
@@ -648,14 +644,10 @@ IMG_T = {
         "sec5": "5. 実験画像の記録",
         "tube_title": "日別の遠心チューブ写真",
         "tube_cap": "実験日ごとに 1 枚の写真。",
-        "rare_title": "希少細胞・所見の画像ギャラリー",
         "rare_cap": "日付を選んで、分画ごとの写真を表示します。",
-        "rare_type": "カテゴリ",
-        "img_date": "日付",
         "img_missing": "画像なし",
         "img_empty": "{date} の {type} の画像はありません。",
         "img_count": "{n} / {total} 分画に画像あり",
-        "only_positive": "この日のカウントが 0 でない分画のみ表示",
         "count_label": "カウント",
         "img_label": "枚",
         "mismatch": "⚠️ 画像数（{n}）が記録カウント（{c}）と一致しません。確認してください。",
@@ -871,108 +863,15 @@ def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
     """
 
 
-# 图像索引在 Section 1 使用之前一次性构建
 tubes, rare_imgs = scan_images()
 
-
-def render_rare_image_gallery(rare_cat: str, key_prefix: str, focus=None):
-    """渲染稀有细胞图像。
-
-    focus = None            → 浏览模式（选日期，看该日各层）
-    focus = (date, layer)   → 精确聚焦到某日某层
-    focus = (date, None)    → 聚焦到某日全部层
-    focus = (None, layer)   → 聚焦到某层全部日期
-    """
-    if focus:
-        focus_date, focus_layer = focus
-        dates_to_show = [focus_date] if focus_date else DATES
-        layers_to_show = [focus_layer] if focus_layer else LAYERS
-        matrix = RARE_CELL_DATA[rare_cat] if rare_cat in RARE_CELL_DATA else OTHER_DATA[rare_cat]
-
-        entries = []
-        for d in dates_to_show:
-            di = DATES.index(d)
-            for layer in layers_to_show:
-                li = LAYERS.index(layer)
-                count_val = matrix[di][li]
-                imgs = rare_imgs.get((rare_cat, d, _layer_slug(layer)), [])
-                if imgs:
-                    entries.append((d, layer, count_val, imgs))
-
-        if not entries:
-            label = f"{focus_date[5:] if focus_date else '全部日期'} · {focus_layer or '全部层'}"
-            st.info(img_t["img_empty"].format(type=rare_cat, date=label))
-            return
-
-        for d, layer, count_val, imgs in entries:
-            st.markdown(
-                f"**{d[5:]} · {layer}** "
-                f"<span style='color:#66758A;font-size:.85rem;'>"
-                f"{img_t['count_label']} {count_val:g} · "
-                f"{img_t['img_label']} {len(imgs)}</span>",
-                unsafe_allow_html=True,
-            )
-            if count_val > 0 and len(imgs) != int(count_val):
-                st.caption(img_t["mismatch"].format(n=len(imgs), c=f"{count_val:g}"))
-            n_per_row = min(2, len(imgs))
-            for start in range(0, len(imgs), n_per_row):
-                row_cols = st.columns(n_per_row)
-                for col, img in zip(row_cols, imgs[start:start + n_per_row]):
-                    with col:
-                        show_image(img, caption=img.stem)
-            st.markdown("---")
-        return
-
-    # 浏览模式
-    rc1, rc2 = st.columns([1.2, 1])
-    with rc1:
-        rare_date = st.selectbox(
-            img_t["img_date"], DATES,
-            format_func=lambda x: x[5:],
-            key=f"{key_prefix}_date",
-        )
-    with rc2:
-        only_pos = st.checkbox(
-            img_t["only_positive"], value=False,
-            key=f"{key_prefix}_only_pos",
-        )
-
-    di = DATES.index(rare_date)
-    matrix = RARE_CELL_DATA[rare_cat] if rare_cat in RARE_CELL_DATA else OTHER_DATA[rare_cat]
-
-    grouped = []
-    for li, layer in enumerate(LAYERS):
-        count_val = matrix[di][li]
-        if only_pos and count_val <= 0:
-            continue
-        imgs = rare_imgs.get((rare_cat, rare_date, _layer_slug(layer)), [])
-        if imgs:
-            grouped.append((layer, count_val, imgs))
-
-    n_imgs = sum(len(imgs) for _, _, imgs in grouped)
-    st.caption(img_t["img_count"].format(n=n_imgs, total=len(LAYERS)))
-
-    if not grouped:
-        st.info(img_t["img_empty"].format(type=rare_cat, date=rare_date[5:]))
-        return
-
-    for layer, count_val, imgs in grouped:
-        st.markdown(
-            f"**{layer}** · {rare_cat} "
-            f"<span style='color:#66758A;font-size:.85rem;'>"
-            f"{img_t['count_label']} {count_val:g} · "
-            f"{img_t['img_label']} {len(imgs)}</span>",
-            unsafe_allow_html=True,
-        )
-        if count_val > 0 and len(imgs) != int(count_val):
-            st.caption(img_t["mismatch"].format(n=len(imgs), c=f"{count_val:g}"))
-        n_per_row = min(2, len(imgs))
-        for start in range(0, len(imgs), n_per_row):
-            row_cols = st.columns(n_per_row)
-            for col, img in zip(row_cols, imgs[start:start + n_per_row]):
-                with col:
-                    show_image(img, caption=img.stem)
-        st.markdown("---")
+# 初始化「稀有细胞图像」的选择状态
+for _k, _v in [("rare_type_sel", "PLAs"),
+               ("rare_date_sel", DATES[0]),
+               ("rare_layer_sel", LAYERS[0]),
+               ("rare_last_click", None)]:
+    if _k not in st.session_state:
+        st.session_state[_k] = _v
 
 
 # =========================================================
@@ -1091,71 +990,110 @@ rare_tab, other_tab = st.tabs({
     "ja": ["希少細胞", "その他"],
 }[lang])
 
+RARE_HEAT_TYPES = ["PLAs", "Microemboli", "CTC/CTM"]
+
 with rare_tab:
-    rare_metric = st.selectbox(
-        {"en": "Rare-cell parameter", "zh": "稀有细胞项目", "ja": "希少細胞項目"}[lang],
-        list(RARE_CELL_DATA.keys()), key="rare_cell_metric"
-    )
-    rare_matrix = np.asarray(RARE_CELL_DATA[rare_metric], dtype=float)
+    if not SUPPORTS_ON_SELECT:
+        st.caption(t["click_version_warn"].format(ver=st.__version__))
+    else:
+        st.caption(t["click_hint"])
 
     chart_col, img_col = st.columns([1.35, 1])
 
+    heat_sels = {}
+
     with chart_col:
         with vbox(740):
-            # 左上：热图（可点击选择）
-            rare_fig = go.Figure(go.Heatmap(
-                z=rare_matrix, x=LAYERS, y=[d[5:] for d in DATES],
-                colorscale="Purples", zmin=0,
-                colorbar=dict(title={"en": "Count", "zh": "数量", "ja": "個数"}[lang]),
-                hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>"
-            ))
-            rare_fig.update_layout(
-                title=rare_metric, template="plotly_white", height=330,
-                margin=dict(l=35, r=15, t=50, b=90),
-                xaxis=dict(tickangle=-35), yaxis=dict(autorange="reversed"),
-                font=dict(family="Inter, Arial, sans-serif", size=11, color="#34445A")
-            )
-            heat_sel = selectable_plotly(
-                rare_fig, key=f"rare_heat_{rare_metric}",
-                use_container_width=True, config={"displaylogo": False}
-            )
+            for rare_type in RARE_HEAT_TYPES:
+                matrix = np.asarray(RARE_CELL_DATA[rare_type], dtype=float)
+                fig = go.Figure(go.Heatmap(
+                    z=matrix, x=LAYERS, y=[d[5:] for d in DATES],
+                    colorscale="Purples", zmin=0,
+                    colorbar=dict(title={"en": "Count", "zh": "数量", "ja": "個数"}[lang], thickness=12),
+                    hovertemplate="Date: %{y}<br>Fraction: %{x}<br>Count: %{z}<extra></extra>"
+                ))
+                fig.update_layout(
+                    title=dict(text=rare_type, x=0.01, xanchor="left"),
+                    template="plotly_white", height=210,
+                    margin=dict(l=35, r=15, t=40, b=60),
+                    xaxis=dict(tickangle=-35),
+                    yaxis=dict(autorange="reversed"),
+                    clickmode="event+select",
+                    font=dict(family="Inter, Arial, sans-serif", size=10, color="#34445A")
+                )
+                sel_key = f"rare_heat_{RARE_TYPE_TOKEN[rare_type]}"
+                sel = selectable_plotly(
+                    fig, key=sel_key,
+                    use_container_width=True, config={"displaylogo": False}
+                )
+                heat_sels[rare_type] = sel
 
-            # 左下：按分层累计柱状图
-            layer_totals = rare_matrix.sum(axis=0)
-            layer_df = pd.DataFrame({"Fraction": LAYERS, "Count": layer_totals})
-            layer_fig = px.bar(layer_df, x="Fraction", y="Count", text_auto=True,
-                               title={"en": "Total count by fraction", "zh": "各分层累计检出数量", "ja": "分画別の累計検出数"}[lang],
-                               color_discrete_sequence=["#7B5EA7"])
-            layer_fig.update_layout(template="plotly_white", height=330, margin=dict(l=15, r=15, t=50, b=90),
-                                    xaxis_tickangle=-35, font=dict(family="Inter, Arial, sans-serif", size=11))
-            st.plotly_chart(layer_fig, use_container_width=True, config={"displaylogo": False})
-
-    # 解析热图选择
-    focus = None
-    pts = get_selected_points(heat_sel)
-    if pts:
-        focus = parse_heat_point(pts[0])
+    # 处理热图点击 -> 同步到右侧控件（只处理新的点击，避免反复覆盖）
+    for rare_type, sel in heat_sels.items():
+        pts = get_selected_points(sel)
+        if not pts:
+            continue
+        point = parse_heat_point(pts[0])
+        if not point:
+            continue
+        click_key = (rare_type, point[0], point[1])
+        if click_key != st.session_state.rare_last_click:
+            st.session_state.rare_last_click = click_key
+            st.session_state.rare_type_sel = rare_type
+            st.session_state.rare_date_sel = point[0]
+            st.session_state.rare_layer_sel = point[1]
+            st.rerun()
 
     with img_col:
         with vbox(740):
-            st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {rare_metric}")
-            link_on = st.checkbox(t["link_toggle"], value=True, key=f"rare_link_{rare_metric}")
-            if focus and link_on:
-                if st.button(t["back_browse"], key=f"rare_back_{rare_metric}"):
-                    st.session_state[f"rare_heat_{rare_metric}"] = None
-                    st.rerun()
-                st.caption(f"🔍 {t['focus_label']}：{focus[0][5:]} · {focus[1]}")
-                render_rare_image_gallery(rare_metric, "rare_tab_gallery", focus=focus)
+            st.markdown(f"#### 🖼️ {img_t['img_gallery']}")
+            st.caption(img_t["rare_cap"])
+
+            type_sel = st.radio(
+                t["focus_type"], RARE_HEAT_TYPES,
+                horizontal=True, key="rare_type_sel"
+            )
+
+            c1, c2 = st.columns(2)
+            with c1:
+                date_sel = st.selectbox(
+                    t["focus_date"], DATES,
+                    format_func=lambda x: x[5:],
+                    key="rare_date_sel"
+                )
+            with c2:
+                layer_sel = st.selectbox(
+                    t["focus_layer"], LAYERS,
+                    key="rare_layer_sel"
+                )
+
+            matrix = RARE_CELL_DATA[type_sel]
+            di = DATES.index(date_sel)
+            li = LAYERS.index(layer_sel)
+            count_val = matrix[di][li]
+            imgs = rare_imgs.get((type_sel, date_sel, _layer_slug(layer_sel)), [])
+
+            st.markdown(
+                f"**{date_sel[5:]} · {layer_sel}** · {type_sel} "
+                f"<span style='color:#66758A;font-size:.85rem;'>"
+                f"{t['count_short']} {count_val:g}</span>",
+                unsafe_allow_html=True,
+            )
+
+            if not imgs:
+                st.info(t["no_image_for"].format(
+                    type=type_sel, date=date_sel[5:], layer=layer_sel
+                ))
             else:
-                st.caption(img_t["rare_cap"] + " · " + t["click_hint_heat"])
-                render_rare_image_gallery(rare_metric, "rare_tab_gallery", focus=None)
+                for img in imgs:
+                    show_image(img, caption=img.stem)
 
     # 数据表全宽
     rare_table_rows = []
-    for di, date in enumerate(DATES):
-        for li, layer in enumerate(LAYERS):
+    for di_, date in enumerate(DATES):
+        for li_, layer in enumerate(LAYERS):
             rare_table_rows.append({"Date": date, "Fraction": layer,
-                                    **{key: int(value[di][li]) for key, value in RARE_CELL_DATA.items()}})
+                                    **{key: int(value[di_][li_]) for key, value in RARE_CELL_DATA.items()}})
     st.dataframe(pd.DataFrame(rare_table_rows), use_container_width=True, hide_index=True)
 
 with other_tab:
@@ -1168,48 +1106,53 @@ with other_tab:
 
     with chart_col:
         with vbox(700):
-            # 左上：按日期柱状图（可点击选择）
             fig_other_day = px.bar(other_daily, x="Date", y="Count", text_auto=True,
                                    title={"en": "PLT Aggregates by date", "zh": "PLT Aggregates 每日检出数量", "ja": "PLT Aggregates 日別検出数"}[lang],
                                    color_discrete_sequence=["#C76D54"])
             fig_other_day.update_layout(template="plotly_white", height=310, margin=dict(l=15, r=15, t=50, b=25))
-            day_sel = selectable_plotly(
-                fig_other_day, key="other_day_heat",
-                use_container_width=True, config={"displaylogo": False}
-            )
+            st.plotly_chart(fig_other_day, use_container_width=True, config={"displaylogo": False})
 
-            # 左下：按分层柱状图
             fig_other_layer = px.bar(other_layer, x="Fraction", y="Count", text_auto=True,
                                      title={"en": "PLT Aggregates by fraction", "zh": "PLT Aggregates 各分层检出数量", "ja": "PLT Aggregates 分画別検出数"}[lang],
                                      color_discrete_sequence=["#C76D54"])
             fig_other_layer.update_layout(template="plotly_white", height=310, margin=dict(l=15, r=15, t=50, b=90), xaxis_tickangle=-35)
             st.plotly_chart(fig_other_layer, use_container_width=True, config={"displaylogo": False})
 
-    # 解析柱状图选择
-    other_focus = None
-    pts = get_selected_points(day_sel)
-    if pts:
-        x_val = _pt_attr(pts[0], "x")
-        if x_val:
-            full_date = next((d for d in DATES if d[5:] == x_val), None)
-            if full_date:
-                other_focus = (full_date, None)
-
     with img_col:
         with vbox(700):
             st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
-            link_on = st.checkbox(t["link_toggle"], value=True, key="other_link")
-            if other_focus and link_on:
-                if st.button(t["back_browse"], key="other_back"):
-                    st.session_state["other_day_heat"] = None
-                    st.rerun()
-                st.caption(f"🔍 {t['focus_label']}：{other_focus[0][5:]}")
-                render_rare_image_gallery(other_name, "other_tab_gallery", focus=other_focus)
-            else:
-                st.caption(img_t["rare_cap"] + " · " + t["click_hint_bar"])
-                render_rare_image_gallery(other_name, "other_tab_gallery", focus=None)
+            st.caption(img_t["rare_cap"])
 
-    # 数据表全宽
+            c1, c2 = st.columns(2)
+            with c1:
+                o_date = st.selectbox(
+                    t["focus_date"], DATES,
+                    format_func=lambda x: x[5:],
+                    key="other_date_sel"
+                )
+            with c2:
+                o_layer = st.selectbox(
+                    t["focus_layer"], LAYERS,
+                    key="other_layer_sel"
+                )
+            di = DATES.index(o_date)
+            li = LAYERS.index(o_layer)
+            count_val = other_matrix[di][li]
+            imgs = rare_imgs.get((other_name, o_date, _layer_slug(o_layer)), [])
+            st.markdown(
+                f"**{o_date[5:]} · {o_layer}** · {other_name} "
+                f"<span style='color:#66758A;font-size:.85rem;'>"
+                f"{t['count_short']} {count_val:g}</span>",
+                unsafe_allow_html=True,
+            )
+            if not imgs:
+                st.info(t["no_image_for"].format(
+                    type=other_name, date=o_date[5:], layer=o_layer
+                ))
+            else:
+                for img in imgs:
+                    show_image(img, caption=img.stem)
+
     other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
                   for di, date in enumerate(DATES) for li, layer in enumerate(LAYERS)]
     st.dataframe(pd.DataFrame(other_rows), use_container_width=True, hide_index=True)
@@ -1407,7 +1350,6 @@ else:
 group_df = plot_df.copy()
 st.session_state["comparison_export_df"] = plot_df.copy()
 
-# ---------------- 绘图 ----------------
 chart_style = st.radio(
     t["chart_type"],
     [t["chart_grouped"], t["chart_stacked"], t["chart_pct"]],
@@ -1554,7 +1496,6 @@ rbc_bc2 = np.array([row[3] for row in DATA["RBC concentration"]], dtype=float)
 wbc_bc2 = np.array([row[3] for row in DATA["WBC concentration"]], dtype=float)
 insights.append(t["i_comp"].format(rbc=rbc_bc2.mean(), wbc=wbc_bc2.mean()))
 
-# ---- 新增：异常值 ----
 bc1_idx = LAYERS.index("Buffycoat 1")
 bc1_rbc_vals = [DATA["RBC concentration"][di][bc1_idx] for di in range(len(DATES))]
 bc1_rbc_outlier = float(bc1_rbc_vals[1])
@@ -1577,7 +1518,6 @@ insights.append(t["i_outlier"].format(
     p1_first=p1_plt_first, p1_min=p1_plt_min, p1_max=p1_plt_max,
 ))
 
-# ---- 新增：WBC 每日总量趋势 ----
 wbc_series = DAILY_TOTALS["WBC"]
 wbc_first = wbc_series[0]
 wbc_last = wbc_series[-1]
@@ -1591,7 +1531,6 @@ insights.append(t["i_wbc_trend"].format(
     peak=wbc_peak, peak_date=wbc_peak_date,
 ))
 
-# ---- 新增：稀有细胞与 PLT 富集层共定位 ----
 bc2_idx = LAYERS.index("Buffycoat 2")
 bc3_idx = LAYERS.index("Buffycoat 3")
 plt_layers = {bc2_idx, bc3_idx}
@@ -1619,7 +1558,6 @@ insights.append(t["i_rare_coloc"].format(
     in_plt=rare_in_plt, total=rare_total, pct=rare_pct,
 ))
 
-# ---- 新增：CTC/CTM 未检出 ----
 ctc_total = int(np.nansum(np.asarray(RARE_CELL_DATA["CTC/CTM"], dtype=float)))
 if ctc_total == 0:
     insights.append(t["i_ctc_negative"])
