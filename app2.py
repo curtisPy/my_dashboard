@@ -1026,6 +1026,8 @@ with rare_tab:
                     fig, key=sel_key,
                     use_container_width=True, config={"displaylogo": False}
                 )
+                st.write("DEBUG raw selection:", sel)  # 临时加这一行
+
                 heat_sels[rare_type] = sel
 
     # 处理热图点击 -> 同步到右侧控件（只处理新的点击，避免反复覆盖）
