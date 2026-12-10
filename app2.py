@@ -244,7 +244,7 @@ def _pt_attr(pt, name):
 
 
 def parse_heat_point(pt):
-    """热图点击点 -> (完整日期, 分层)。"""
+    """点击点 -> (完整日期, 分层)。透明散点的 x=layer, y=date[5:]，与热图一致。"""
     x_val = _pt_attr(pt, "x")
     y_val = _pt_attr(pt, "y")
     if not x_val or not y_val:
@@ -266,6 +266,23 @@ def selectable_plotly(fig, key, **kwargs):
             pass
     st.plotly_chart(fig, key=key, **kwargs)
     return None
+
+
+def add_click_targets(fig, x_categories, y_categories, size=30):
+    """在图上叠加透明散点层，使 on_select 能稳定捕获点击。"""
+    xs, ys = [], []
+    for y in y_categories:
+        for x in x_categories:
+            xs.append(x)
+            ys.append(y)
+    fig.add_trace(go.Scatter(
+        x=xs, y=ys,
+        mode="markers",
+        marker=dict(size=size, color="rgba(0,0,0,0.01)", line=dict(width=0)),
+        showlegend=False,
+        hoverinfo="skip",
+        name="__hit__",
+    ))
 
 
 # -----------------------------
@@ -1021,13 +1038,14 @@ with rare_tab:
                     clickmode="event+select",
                     font=dict(family="Inter, Arial, sans-serif", size=10, color="#34445A")
                 )
+                # 关键：叠加透明散点层，让 on_select 能捕获点击
+                add_click_targets(fig, LAYERS, [d[5:] for d in DATES], size=30)
+
                 sel_key = f"rare_heat_{RARE_TYPE_TOKEN[rare_type]}"
                 sel = selectable_plotly(
                     fig, key=sel_key,
                     use_container_width=True, config={"displaylogo": False}
                 )
-                st.write("DEBUG raw selection:", sel)  # 临时加这一行
-
                 heat_sels[rare_type] = sel
 
     # 处理热图点击 -> 同步到右侧控件（只处理新的点击，避免反复覆盖）
@@ -1035,7 +1053,15 @@ with rare_tab:
         pts = get_selected_points(sel)
         if not pts:
             continue
-        point = parse_heat_point(pts[0])
+        # 优先取散点层（name == "__hit__"）返回的点；没有则取第一个
+        chosen = None
+        for pt in pts:
+            if _pt_attr(pt, "curve_number") is not None and _pt_attr(pt, "curve_number") >= 1:
+                chosen = pt
+                break
+        if chosen is None:
+            chosen = pts[0]
+        point = parse_heat_point(chosen)
         if not point:
             continue
         click_key = (rare_type, point[0], point[1])
