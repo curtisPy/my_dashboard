@@ -168,6 +168,10 @@ OTHER_DATA = {
 IMAGE_ROOT = Path(__file__).resolve().parent / "images"
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
+# 全部选项的 key
+ALL_DATES = "__ALL_DATES__"
+ALL_LAYERS = "__ALL_LAYERS__"
+
 RARE_TYPE_TOKEN = {
     "PLAs": "PLAs",
     "Microemboli": "Microemboli",
@@ -267,7 +271,7 @@ def selectable_plotly(fig, key, **kwargs):
 
 
 def add_click_targets(fig, x_categories, y_categories, size=30):
-    """叠加透明散点层，使 on_select 能稳定捕获点击（保留以便后续修复）。"""
+    """叠加透明散点层，方便后续点击联动。"""
     xs, ys = [], []
     for y in y_categories:
         for x in x_categories:
@@ -281,6 +285,110 @@ def add_click_targets(fig, x_categories, y_categories, size=30):
         hoverinfo="skip",
         name="__hit__",
     ))
+
+
+# 图像计数辅助
+def _type_img_count(rare_type: str) -> int:
+    return sum(len(v) for (tt, _d, _l), v in rare_imgs.items() if tt == rare_type)
+
+
+def _date_img_count(rare_type: str, date: str) -> int:
+    return sum(len(v) for (tt, dd, _l), v in rare_imgs.items() if tt == rare_type and dd == date)
+
+
+def _layer_img_count(rare_type: str, date: str, layer: str) -> int:
+    return len(rare_imgs.get((rare_type, date, _layer_slug(layer)), []))
+
+
+# 下拉选项 label 生成（带"全部"）
+def _make_date_label(rare_type, data_matrix):
+    def _fmt(d):
+        if d == ALL_DATES:
+            n = sum(_date_img_count(rare_type, dd) for dd in DATES)
+            cell = int(np.nansum(data_matrix))
+            return (f"全部日期 ✓{n}图 · 细胞{cell}"
+                    if n > 0 else f"全部日期 ⚠️无图 · 细胞{cell}")
+        di = DATES.index(d)
+        n = _date_img_count(rare_type, d)
+        cell = int(np.nansum(data_matrix[di]))
+        return (f"{d[5:]} ✓{n}图 · 细胞{cell}"
+                if n > 0 else f"{d[5:]} ⚠️无图 · 细胞{cell}")
+    return _fmt
+
+
+def _make_layer_label(rare_type, data_matrix, current_date):
+    def _fmt(l):
+        if l == ALL_LAYERS:
+            if current_date == ALL_DATES:
+                n = _type_img_count(rare_type)
+                cell = int(np.nansum(data_matrix))
+            else:
+                di = DATES.index(current_date)
+                n = _date_img_count(rare_type, current_date)
+                cell = int(np.nansum(data_matrix[di]))
+            return (f"全部分层 ✓{n}图 · 细胞{cell}"
+                    if n > 0 else f"全部分层 ⚠️无图 · 细胞{cell}")
+        li = LAYERS.index(l)
+        if current_date == ALL_DATES:
+            n = sum(len(v) for (tt, _d, ll), v in rare_imgs.items()
+                    if tt == rare_type and ll == _layer_slug(l))
+            cell = int(sum(data_matrix[di][li] for di in range(len(DATES))))
+        else:
+            di = DATES.index(current_date)
+            n = _layer_img_count(rare_type, current_date, l)
+            cell = int(data_matrix[di][li])
+        return (f"{l} ✓{n}图 · 细胞{cell}"
+                if n > 0 else f"{l} ⚠️无图 · 细胞{cell}")
+    return _fmt
+
+
+def render_filtered_gallery(type_name, data_matrix, date_sel, layer_sel):
+    """按 (date, layer) 组合分组渲染图像。
+
+    date_sel / layer_sel 支持 ALL_DATES / ALL_LAYERS。
+    """
+    dates_to_show = DATES if date_sel == ALL_DATES else [date_sel]
+    layers_to_show = LAYERS if layer_sel == ALL_LAYERS else [layer_sel]
+
+    groups = []
+    for d in dates_to_show:
+        di = DATES.index(d)
+        for l in layers_to_show:
+            li = LAYERS.index(l)
+            cell = int(data_matrix[di][li])
+            imgs = rare_imgs.get((type_name, d, _layer_slug(l)), [])
+            if imgs or cell > 0:
+                groups.append((d, l, cell, imgs))
+
+    n_total = sum(len(imgs) for _, _, _, imgs in groups)
+    st.caption(t["gallery_summary"].format(groups=len(groups), images=n_total))
+
+    if not groups:
+        st.info(t["no_options_available"])
+        return
+
+    for d, l, cell, imgs in groups:
+        st.markdown(
+            f"**{d[5:]} · {l}** · {type_name} "
+            f"<span style='color:#66758A;font-size:.85rem;'>"
+            f"{t['count_short']} {cell}</span>",
+            unsafe_allow_html=True,
+        )
+        if not imgs:
+            if cell > 0:
+                st.warning(t["no_image_for"].format(
+                    type=type_name, date=d[5:], layer=l
+                ) + f"（细胞计数 = {cell}，疑似缺图）")
+        else:
+            if cell > 0 and len(imgs) != cell:
+                st.caption(img_t["mismatch"].format(n=len(imgs), c=cell))
+            n_cols = min(2, len(imgs))
+            for i in range(0, len(imgs), n_cols):
+                row_cols = st.columns(n_cols)
+                for col, img in zip(row_cols, imgs[i:i + n_cols]):
+                    with col:
+                        show_image(img, caption=img.stem)
+        st.markdown("---")
 
 
 # -----------------------------
@@ -400,6 +508,7 @@ T = {
         "count_short": "count",
         "condition_help": "**Image availability**: an option is considered to have an image when the recorded cell count > 0 and at least one image file exists. Options marked ⚠️ have no image on disk.",
         "no_options_available": "No image or cell-count record available for the current selection.",
+        "gallery_summary": "{groups} groups · {images} images",
     },
     "ja": {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
@@ -514,6 +623,7 @@ T = {
         "count_short": "カウント",
         "condition_help": "**画像有無の判定**：記録された細胞数 > 0 かつ画像ファイルが 1 枚以上存在する場合に「画像あり」と判定します。⚠️ は画像未アップロードを意味します。",
         "no_options_available": "現在の選択に対応する画像または細胞数記録がありません。",
+        "gallery_summary": "{groups} グループ · {images} 枚",
     },
     "zh": {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
@@ -626,6 +736,7 @@ T = {
         'count_short': '计数',
         'condition_help': '**有图像的判断条件**：记录细胞计数 > 0 且对应图像文件已上传。选项后的 ✓ 表示有图，⚠️ 表示无图（细胞计数仍可能 > 0，说明缺图）。',
         'no_options_available': '当前选择下没有图像或细胞计数记录。',
+        'gallery_summary': '共 {groups} 组 · {images} 张图像',
     },
 }
 
@@ -886,25 +997,15 @@ def section_banner(emoji: str, title: str, c1: str, c2: str) -> str:
 
 tubes, rare_imgs = scan_images()
 
-# 初始化右侧控件选择状态
+# 初始化右侧控件选择状态（默认全部）
 for _k, _v in [("rare_type_sel", "PLAs"),
-               ("rare_date_sel", DATES[0]),
-               ("rare_layer_sel", LAYERS[0]),
+               ("rare_date_sel", ALL_DATES),
+               ("rare_layer_sel", ALL_LAYERS),
+               ("other_date_sel", ALL_DATES),
+               ("other_layer_sel", ALL_LAYERS),
                ("rare_last_click", None)]:
     if _k not in st.session_state:
         st.session_state[_k] = _v
-
-# 辅助计数函数
-def _type_img_count(rare_type: str) -> int:
-    return sum(len(v) for (tt, _d, _l), v in rare_imgs.items() if tt == rare_type)
-
-
-def _date_img_count(rare_type: str, date: str) -> int:
-    return sum(len(v) for (tt, dd, _l), v in rare_imgs.items() if tt == rare_type and dd == date)
-
-
-def _layer_img_count(rare_type: str, date: str, layer: str) -> int:
-    return len(rare_imgs.get((rare_type, date, _layer_slug(layer)), []))
 
 
 # =========================================================
@@ -1063,7 +1164,7 @@ with rare_tab:
                 )
                 heat_sels[rare_type] = sel
 
-    # 处理点击（保留同步逻辑，先不修）
+    # 处理点击（保留同步逻辑）
     for rare_type, sel in heat_sels.items():
         pts = get_selected_points(sel)
         if not pts:
@@ -1091,7 +1192,6 @@ with rare_tab:
             st.markdown(f"#### 🖼️ {img_t['img_gallery']}")
             st.caption(t["condition_help"])
 
-            # 类型 radio：显示每类总图像数
             type_options = RARE_HEAT_TYPES
             type_labels = {}
             for rt in type_options:
@@ -1105,68 +1205,25 @@ with rare_tab:
                 key="rare_type_sel",
             )
 
-            # 日期 selectbox：显示该类型下每日期图像数 + 细胞计数
-            di_counts = RARE_CELL_DATA[type_sel]
-            date_labels = {}
-            for d in DATES:
-                n = _date_img_count(type_sel, d)
-                di = DATES.index(d)
-                cell = int(sum(di_counts[di]))
-                if n > 0:
-                    date_labels[d] = f"{d[5:]} ✓{n}图 · 细胞{cell}"
-                else:
-                    date_labels[d] = f"{d[5:]} ⚠️无图 · 细胞{cell}"
+            data_matrix = RARE_CELL_DATA[type_sel]
 
-            date_sel = st.selectbox(
-                t["focus_date"], DATES,
-                format_func=lambda d: date_labels[d],
-                key="rare_date_sel",
-            )
+            c1, c2 = st.columns(2)
+            with c1:
+                date_sel = st.selectbox(
+                    t["focus_date"],
+                    [ALL_DATES] + DATES,
+                    format_func=_make_date_label(type_sel, data_matrix),
+                    key="rare_date_sel",
+                )
+            with c2:
+                layer_sel = st.selectbox(
+                    t["focus_layer"],
+                    [ALL_LAYERS] + LAYERS,
+                    format_func=_make_layer_label(type_sel, data_matrix, date_sel),
+                    key="rare_layer_sel",
+                )
 
-            # 分层 selectbox：显示该日期下每层图像数 + 细胞计数
-            di = DATES.index(date_sel)
-            layer_labels = {}
-            for l in LAYERS:
-                li = LAYERS.index(l)
-                n = _layer_img_count(type_sel, date_sel, l)
-                cell = int(di_counts[di][li])
-                if n > 0:
-                    layer_labels[l] = f"{l} ✓{n}图 · 细胞{cell}"
-                else:
-                    layer_labels[l] = f"{l} ⚠️无图 · 细胞{cell}"
-
-            layer_sel = st.selectbox(
-                t["focus_layer"], LAYERS,
-                format_func=lambda l: layer_labels[l],
-                key="rare_layer_sel",
-            )
-
-            # 当前组合的细节
-            li = LAYERS.index(layer_sel)
-            cell_val = int(di_counts[di][li])
-            imgs = rare_imgs.get((type_sel, date_sel, _layer_slug(layer_sel)), [])
-
-            st.markdown(
-                f"**{date_sel[5:]} · {layer_sel}** · {type_sel} "
-                f"<span style='color:#66758A;font-size:.85rem;'>"
-                f"{t['count_short']} {cell_val}</span>",
-                unsafe_allow_html=True,
-            )
-
-            if not imgs:
-                if cell_val > 0:
-                    st.warning(t["no_image_for"].format(
-                        type=type_sel, date=date_sel[5:], layer=layer_sel
-                    ) + f" （细胞计数 = {cell_val}，疑似缺图）")
-                else:
-                    st.info(t["no_image_for"].format(
-                        type=type_sel, date=date_sel[5:], layer=layer_sel
-                    ))
-            else:
-                if cell_val > 0 and len(imgs) != cell_val:
-                    st.caption(img_t["mismatch"].format(n=len(imgs), c=cell_val))
-                for img in imgs:
-                    show_image(img, caption=img.stem)
+            render_filtered_gallery(type_sel, data_matrix, date_sel, layer_sel)
 
     # 数据表全宽
     rare_table_rows = []
@@ -1203,65 +1260,23 @@ with other_tab:
             st.markdown(f"#### 🖼️ {img_t['img_gallery']} · {other_name}")
             st.caption(t["condition_help"])
 
-            # 日期：显示每日期图像数 + 细胞计数
-            o_date_labels = {}
-            for d in DATES:
-                n = _date_img_count(other_name, d)
-                di_ = DATES.index(d)
-                cell = int(sum(other_matrix[di_]))
-                if n > 0:
-                    o_date_labels[d] = f"{d[5:]} ✓{n}图 · 细胞{cell}"
-                else:
-                    o_date_labels[d] = f"{d[5:]} ⚠️无图 · 细胞{cell}"
+            c1, c2 = st.columns(2)
+            with c1:
+                o_date = st.selectbox(
+                    t["focus_date"],
+                    [ALL_DATES] + DATES,
+                    format_func=_make_date_label(other_name, other_matrix),
+                    key="other_date_sel",
+                )
+            with c2:
+                o_layer = st.selectbox(
+                    t["focus_layer"],
+                    [ALL_LAYERS] + LAYERS,
+                    format_func=_make_layer_label(other_name, other_matrix, o_date),
+                    key="other_layer_sel",
+                )
 
-            o_date = st.selectbox(
-                t["focus_date"], DATES,
-                format_func=lambda d: o_date_labels[d],
-                key="other_date_sel",
-            )
-
-            # 分层
-            di_ = DATES.index(o_date)
-            o_layer_labels = {}
-            for l in LAYERS:
-                li_ = LAYERS.index(l)
-                n = _layer_img_count(other_name, o_date, l)
-                cell = int(other_matrix[di_][li_])
-                if n > 0:
-                    o_layer_labels[l] = f"{l} ✓{n}图 · 细胞{cell}"
-                else:
-                    o_layer_labels[l] = f"{l} ⚠️无图 · 细胞{cell}"
-
-            o_layer = st.selectbox(
-                t["focus_layer"], LAYERS,
-                format_func=lambda l: o_layer_labels[l],
-                key="other_layer_sel",
-            )
-
-            li_ = LAYERS.index(o_layer)
-            cell_val = int(other_matrix[di_][li_])
-            imgs = rare_imgs.get((other_name, o_date, _layer_slug(o_layer)), [])
-
-            st.markdown(
-                f"**{o_date[5:]} · {o_layer}** · {other_name} "
-                f"<span style='color:#66758A;font-size:.85rem;'>"
-                f"{t['count_short']} {cell_val}</span>",
-                unsafe_allow_html=True,
-            )
-            if not imgs:
-                if cell_val > 0:
-                    st.warning(t["no_image_for"].format(
-                        type=other_name, date=o_date[5:], layer=o_layer
-                    ) + f" （细胞计数 = {cell_val}，疑似缺图）")
-                else:
-                    st.info(t["no_image_for"].format(
-                        type=other_name, date=o_date[5:], layer=o_layer
-                    ))
-            else:
-                if cell_val > 0 and len(imgs) != cell_val:
-                    st.caption(img_t["mismatch"].format(n=len(imgs), c=cell_val))
-                for img in imgs:
-                    show_image(img, caption=img.stem)
+            render_filtered_gallery(other_name, other_matrix, o_date, o_layer)
 
     other_rows = [{"Date": date, "Fraction": layer, other_name: int(other_matrix[di][li])}
                   for di, date in enumerate(DATES) for li, layer in enumerate(LAYERS)]
