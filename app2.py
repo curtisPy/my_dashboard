@@ -168,7 +168,6 @@ OTHER_DATA = {
 IMAGE_ROOT = Path(__file__).resolve().parent / "images"
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
-# 全部选项的 key
 ALL_DATES = "__ALL_DATES__"
 ALL_LAYERS = "__ALL_LAYERS__"
 
@@ -271,7 +270,6 @@ def selectable_plotly(fig, key, **kwargs):
 
 
 def add_click_targets(fig, x_categories, y_categories, size=30):
-    """叠加透明散点层，方便后续点击联动。"""
     xs, ys = [], []
     for y in y_categories:
         for x in x_categories:
@@ -287,7 +285,6 @@ def add_click_targets(fig, x_categories, y_categories, size=30):
     ))
 
 
-# 图像计数辅助
 def _type_img_count(rare_type: str) -> int:
     return sum(len(v) for (tt, _d, _l), v in rare_imgs.items() if tt == rare_type)
 
@@ -300,7 +297,6 @@ def _layer_img_count(rare_type: str, date: str, layer: str) -> int:
     return len(rare_imgs.get((rare_type, date, _layer_slug(layer)), []))
 
 
-# 下拉选项 label 生成（带"全部"）
 def _make_date_label(rare_type, data_matrix):
     def _fmt(d):
         if d == ALL_DATES:
@@ -343,10 +339,6 @@ def _make_layer_label(rare_type, data_matrix, current_date):
 
 
 def render_filtered_gallery(type_name, data_matrix, date_sel, layer_sel):
-    """按 (date, layer) 组合分组渲染图像。
-
-    date_sel / layer_sel 支持 ALL_DATES / ALL_LAYERS。
-    """
     dates_to_show = DATES if date_sel == ALL_DATES else [date_sel]
     layers_to_show = LAYERS if layer_sel == ALL_LAYERS else [layer_sel]
 
@@ -747,7 +739,6 @@ t = T[lang]
 # -----------------------------
 IMG_T = {
     "en": {
-        "sec5": "5. Experimental image records",
         "tube_title": "Daily centrifugation tube photographs",
         "tube_cap": "One photograph per experiment day.",
         "rare_cap": "Choose a date to browse the photographs captured for each fraction.",
@@ -760,7 +751,6 @@ IMG_T = {
         "img_gallery": "Image gallery",
     },
     "zh": {
-        "sec5": "5. 实验图像记录",
         "tube_title": "每日离心试管照片",
         "tube_cap": "每个实验日一张照片。",
         "rare_cap": "选择日期，浏览该日各分层拍摄的图像。",
@@ -773,7 +763,6 @@ IMG_T = {
         "img_gallery": "图像记录",
     },
     "ja": {
-        "sec5": "5. 実験画像の記録",
         "tube_title": "日別の遠心チューブ写真",
         "tube_cap": "実験日ごとに 1 枚の写真。",
         "rare_cap": "日付を選んで、分画ごとの写真を表示します。",
@@ -789,10 +778,10 @@ IMG_T = {
 img_t = IMG_T[lang]
 
 # -----------------------------
-# 侧边栏：语言 + 自定义 HTML 导航
+# 侧边栏：语言 + 自定义 HTML 导航（4 项）
 # -----------------------------
-nav_labels = [t["sec1"], t["sec2"], t["sec3"], t["sec4"], img_t["sec5"]]
-section_anchors = ["section-1", "section-2", "section-3", "section-4", "section-5"]
+nav_labels = [t["sec1"], t["sec2"], t["sec3"], t["sec4"]]
+section_anchors = ["section-1", "section-2", "section-3", "section-4"]
 
 with st.sidebar:
     st.markdown("---")
@@ -1016,11 +1005,33 @@ st.markdown(section_banner("📊", t["sec1"], "#247BA0", "#4A90E2"), unsafe_allo
 
 st.markdown(t["intro"])
 st.markdown(t["kpi_note"], unsafe_allow_html=True)
+
+# ---------- KPI 卡片 ----------
 k1, k2, k3, k4 = st.columns(4)
 k1.metric(t["kpi_plt"], f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
 k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
 k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
 k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
+
+# ---------- 每日离心试管照片（与 KPI 同一板块） ----------
+st.markdown(f"#### 🧪 {img_t['tube_title']}")
+st.caption(img_t["tube_cap"])
+tube_cols = st.columns(4)
+for idx, date in enumerate(DATES):
+    imgs = tubes.get(date, [])
+    with tube_cols[idx % 4]:
+        if imgs:
+            cap = date[5:] if len(imgs) == 1 else f"{date[5:]} ({len(imgs)})"
+            show_image(imgs[0], caption=cap)
+        else:
+            st.markdown(
+                f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
+                f'padding:32px 8px;text-align:center;color:#8996A8;font-size:.82rem;">'
+                f'{date[5:]}<br>{img_t["img_missing"]}</div>',
+                unsafe_allow_html=True,
+            )
+
+st.markdown("---")
 
 # ---------- 常规细胞分析 ----------
 st.markdown(f"### 🧫 {t['routine_title']}")
@@ -1945,29 +1956,6 @@ except ImportError:
          "ja": "PDF 出力には reportlab が必要です。requirements.txt に reportlab を追加して再デプロイしてください。",
          "zh": "PDF 导出需要 reportlab。请在 requirements.txt 中添加 reportlab 并重新部署。"}[lang]
     )
-
-# =========================================================
-# Section 5 · Experimental image records（仅试管图）
-# =========================================================
-st.markdown('<div id="section-5" style="scroll-margin-top: 80px;"></div>', unsafe_allow_html=True)
-st.markdown(section_banner("🖼️", img_t["sec5"], "#8A6D3B", "#C9A96A"), unsafe_allow_html=True)
-
-st.markdown(f"#### 🧪 {img_t['tube_title']}")
-st.caption(img_t["tube_cap"])
-tube_cols = st.columns(4)
-for idx, date in enumerate(DATES):
-    imgs = tubes.get(date, [])
-    with tube_cols[idx % 4]:
-        if imgs:
-            cap = date[5:] if len(imgs) == 1 else f"{date[5:]} ({len(imgs)})"
-            show_image(imgs[0], caption=cap)
-        else:
-            st.markdown(
-                f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
-                f'padding:32px 8px;text-align:center;color:#8996A8;font-size:.82rem;">'
-                f'{date[5:]}<br>{img_t["img_missing"]}</div>',
-                unsafe_allow_html=True,
-            )
 
 # =========================================================
 # Data notes
