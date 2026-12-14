@@ -740,7 +740,7 @@ t = T[lang]
 IMG_T = {
     "en": {
         "tube_title": "Daily centrifugation tube photographs",
-        "tube_cap": "One photograph per experiment day.",
+        "tube_cap": "Choose a date to view the tube photograph(s) for that day.",
         "rare_cap": "Choose a date to browse the photographs captured for each fraction.",
         "img_missing": "No image",
         "img_empty": "No images found for {type} on {date}.",
@@ -752,7 +752,7 @@ IMG_T = {
     },
     "zh": {
         "tube_title": "每日离心试管照片",
-        "tube_cap": "每个实验日一张照片。",
+        "tube_cap": "选择日期，查看当天拍摄的试管照片。",
         "rare_cap": "选择日期，浏览该日各分层拍摄的图像。",
         "img_missing": "暂无图像",
         "img_empty": "{date} 的 {type} 暂无图像。",
@@ -764,7 +764,7 @@ IMG_T = {
     },
     "ja": {
         "tube_title": "日別の遠心チューブ写真",
-        "tube_cap": "実験日ごとに 1 枚の写真。",
+        "tube_cap": "日付を選んで、その日のチューブ写真を表示します。",
         "rare_cap": "日付を選んで、分画ごとの写真を表示します。",
         "img_missing": "画像なし",
         "img_empty": "{date} の {type} の画像はありません。",
@@ -1013,23 +1013,33 @@ k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
 k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
 k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
 
-# ---------- 每日离心试管照片（与 KPI 同一板块） ----------
-st.markdown(f"#### 🧪 {img_t['tube_title']}")
-st.caption(img_t["tube_cap"])
-tube_cols = st.columns(4)
-for idx, date in enumerate(DATES):
-    imgs = tubes.get(date, [])
-    with tube_cols[idx % 4]:
-        if imgs:
-            cap = date[5:] if len(imgs) == 1 else f"{date[5:]} ({len(imgs)})"
-            show_image(imgs[0], caption=cap)
-        else:
-            st.markdown(
-                f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
-                f'padding:32px 8px;text-align:center;color:#8996A8;font-size:.82rem;">'
-                f'{date[5:]}<br>{img_t["img_missing"]}</div>',
-                unsafe_allow_html=True,
-            )
+# ---------- 每日离心试管照片（与 KPI 同一板块，只显示所选日期） ----------
+tube_head_l, tube_head_r = st.columns([3, 1])
+with tube_head_l:
+    st.markdown(f"#### 🧪 {img_t['tube_title']}")
+    st.caption(img_t["tube_cap"])
+with tube_head_r:
+    tube_date = st.selectbox(
+        t["focus_date"], DATES,
+        index=len(DATES) - 1,
+        format_func=lambda x: x[5:],
+        key="tube_date_sel",
+        label_visibility="collapsed",
+    )
+
+tube_imgs = tubes.get(tube_date, [])
+if tube_imgs:
+    tube_cols = st.columns(4)
+    for i, img in enumerate(tube_imgs[:4]):
+        with tube_cols[i]:
+            show_image(img, caption=img.stem)
+else:
+    st.markdown(
+        f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
+        f'padding:32px 8px;text-align:center;color:#8996A8;font-size:.82rem;">'
+        f'{tube_date[5:]}<br>{img_t["img_missing"]}</div>',
+        unsafe_allow_html=True,
+    )
 
 st.markdown("---")
 
