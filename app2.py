@@ -30,6 +30,7 @@ try:
 except Exception:
     _st_ver = (0, 0)
 SUPPORTS_ON_SELECT = _st_ver >= (1, 35)
+SUPPORTS_CONTAINER_KEY = _st_ver >= (1, 39)
 
 # -----------------------------
 # 原始数据
@@ -198,6 +199,19 @@ def show_image(path, caption=None):
 def vbox(height: int, **kwargs):
     try:
         return st.container(height=height, **kwargs)
+    except TypeError:
+        return st.container()
+
+
+def overview_box(height: int, key: str):
+    """固定高度的概览容器，1.39+ 支持 key 以便 CSS 精准定位。"""
+    if SUPPORTS_CONTAINER_KEY:
+        try:
+            return st.container(height=height, key=key)
+        except TypeError:
+            pass
+    try:
+        return st.container(height=height)
     except TypeError:
         return st.container()
 
@@ -960,6 +974,27 @@ header a[href*="github.com"] { display:none !important; }
 .db-nav-link { display:block; padding:9px 12px; border-radius:7px; color:#526176 !important; text-decoration:none !important; font-size:.88rem; line-height:1.4; border-left:3px solid transparent; transition:all .15s ease; cursor:pointer; }
 .db-nav-link:hover { background:#F3F6F9; color:#1D4660 !important; }
 .db-nav-link.db-active { background:#EAF2F7; border-left-color:#246B8F; color:#173F57 !important; font-weight:650; }
+
+/* 概览区域：左侧 KPI 列 + 右侧照片，容器等高 */
+.st-key-overview_left,
+.st-key-overview_right {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px !important;
+}
+.st-key-overview_right [data-testid="stImage"] img {
+    max-height: 480px !important;
+    width: 100% !important;
+    object-fit: contain !important;
+    border-radius: 8px;
+}
+.st-key-overview_right [data-testid="stImage"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 @media (max-width: 768px) { .block-container { padding-left:1rem; padding-right:1rem; } .section-heading { font-size:1.02rem; } }
 </style>
 """, unsafe_allow_html=True)
@@ -1014,44 +1049,49 @@ st.markdown(section_banner("📊", t["sec1"], "#247BA0", "#4A90E2"), unsafe_allo
 
 st.markdown(t["intro"])
 
-# ---------- 概览块：左侧 KPI + 日期下拉，右侧试管照片 ----------
+# ---------- 概览块：左侧 KPI（一列）+ 日期下拉，右侧照片 ----------
 st.markdown(f"#### 🧪 {img_t['tube_title']}")
 st.caption(img_t["tube_cap"])
 
-overview_left, overview_right = st.columns([1, 1.1])
+OVERVIEW_HEIGHT = 560
+
+overview_left, overview_right = st.columns([1, 1.4])
 
 with overview_left:
-    tube_date = st.selectbox(
-        t["focus_date"], DATES,
-        index=len(DATES) - 1,
-        format_func=lambda x: x[5:],
-        key="tube_date_sel",
-    )
-    di = DATES.index(tube_date)
-    date_short = tube_date[5:]
+    with overview_box(OVERVIEW_HEIGHT, key="overview_left"):
+        tube_date = st.selectbox(
+            t["focus_date"], DATES,
+            index=len(DATES) - 1,
+            format_func=lambda x: x[5:],
+            key="tube_date_sel",
+        )
+        di = DATES.index(tube_date)
+        date_short = tube_date[5:]
 
-    kk1, kk2 = st.columns(2)
-    kk1.metric(t["kpi_plt_dyn"].format(date=date_short), f"{DAILY_TOTALS['PLT'][di]:,.0f}")
-    kk2.metric(t["kpi_rbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['RBC'][di]:,.1f}")
-    kk3, kk4 = st.columns(2)
-    kk3.metric(t["kpi_wbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['WBC'][di]:,.0f}")
-    kk4.metric(t["kpi_day"], f"{di + 1} / {len(DATES)}", help=t["kpi_day_help"])
+        st.metric(t["kpi_plt_dyn"].format(date=date_short), f"{DAILY_TOTALS['PLT'][di]:,.0f}")
+        st.metric(t["kpi_rbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['RBC'][di]:,.1f}")
+        st.metric(t["kpi_wbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['WBC'][di]:,.0f}")
+        st.metric(t["kpi_day"], f"{di + 1} / {len(DATES)}", help=t["kpi_day_help"])
 
 with overview_right:
-    tube_imgs = tubes.get(tube_date, [])
-    if tube_imgs:
-        n_cols = min(len(tube_imgs), 2)
-        cols = st.columns(n_cols)
-        for i, img in enumerate(tube_imgs):
-            with cols[i % n_cols]:
-                show_image(img, caption=img.stem)
-    else:
-        st.markdown(
-            f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
-            f'padding:60px 8px;text-align:center;color:#8996A8;font-size:.9rem;">'
-            f'{date_short}<br>{img_t["img_missing"]}</div>',
-            unsafe_allow_html=True,
-        )
+    with overview_box(OVERVIEW_HEIGHT, key="overview_right"):
+        tube_imgs = tubes.get(tube_date, [])
+        if not tube_imgs:
+            st.markdown(
+                f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
+                f'height:520px;display:flex;align-items:center;justify-content:center;'
+                f'color:#8996A8;font-size:.9rem;flex-direction:column;gap:6px;">'
+                f'<span>{date_short}</span><span>{img_t["img_missing"]}</span></div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            if len(tube_imgs) == 1:
+                show_image(tube_imgs[0], caption=tube_imgs[0].stem)
+            else:
+                cols = st.columns(min(len(tube_imgs), 2))
+                for i, img in enumerate(tube_imgs[:2]):
+                    with cols[i]:
+                        show_image(img, caption=img.stem)
 
 st.markdown("---")
 
