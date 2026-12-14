@@ -391,13 +391,16 @@ T = {
         "title": "🧫 dbCBC",
         "subtitle": "Seven-day experimental overview · Eight centrifugation fractions · Donor ID: WZQ",
         "intro": "This dashboard presents the complete **dbCBC** dataset first. Use the interactive controls below to compare selected cell parameters, fractions, and dates.",
-        "kpi_note": '<p class="small-note">KPI cards below show the most recent experiment day (<b>30 Nov</b>), matching the latest source report. Use the comparison section to explore other dates.</p>',
+        "kpi_note": '',
         "kpi_plt": "PLT total · 30 Nov (×10³)",
         "kpi_rbc": "RBC total · 30 Nov (×10⁶)",
         "kpi_wbc": "WBC total · 30 Nov (×10³)",
+        "kpi_plt_dyn": "PLT total · {date} (×10³)",
+        "kpi_rbc_dyn": "RBC total · {date} (×10⁶)",
+        "kpi_wbc_dyn": "WBC total · {date} (×10³)",
         "kpi_day": "Experiment day",
         "kpi_day_val": "7 / 7",
-        "kpi_day_help": "These KPI cards show data from day 7 of 7 (30 Nov), the latest experiment day.",
+        "kpi_day_help": "Experiment index for the selected date.",
         "sec1": "1. Complete data overview",
         "sec1_cap": "Each heatmap shows all seven dates × eight fractions. Hover over a cell to inspect its value.",
         "routine_title": "Routine cell analysis",
@@ -506,13 +509,16 @@ T = {
         "title": "🧫 dbCBC — 細胞分画解析ダッシュボード",
         "subtitle": "7日間の実験概要 · 8つの遠心分画 · ドナー ID: WZQ",
         "intro": "このダッシュボードでは、まず **dbCBC** のデータ全体を表示します。下の操作パネルで、細胞パラメータ・分画・日付を切り替えて比較できます。",
-        "kpi_note": '<p class="small-note">上の KPI カードは最新の実験日（<b>11/30</b>）の値で、最新の元レポートに対応しています。他の日付は比較セクションで確認できます。</p>',
+        "kpi_note": '',
         "kpi_plt": "PLT 総量 · 11/30 (×10³)",
         "kpi_rbc": "RBC 総量 · 11/30 (×10⁶)",
         "kpi_wbc": "WBC 総量 · 11/30 (×10³)",
+        "kpi_plt_dyn": "PLT 総量 · {date} (×10³)",
+        "kpi_rbc_dyn": "RBC 総量 · {date} (×10⁶)",
+        "kpi_wbc_dyn": "WBC 総量 · {date} (×10³)",
         "kpi_day": "実験日",
         "kpi_day_val": "7 / 7",
-        "kpi_day_help": "この KPI カードは 7 日中 7 日目（11/30）の最新実験日のデータを表示しています。",
+        "kpi_day_help": "選択した日付の実験番号。",
         "sec1": "1. データ全体の概要",
         "sec1_cap": "各ヒートマップは 7 日 × 8 分画のすべてを表示します。セルにカーソルを合わせると値を確認できます。",
         "routine_title": "通常細胞分析",
@@ -621,13 +627,16 @@ T = {
         'title': '🧫 dbCBC｜细胞分层分析仪表板',
         'subtitle': '连续 7 天实验概览 · 8 个离心分层 · 样本编号：WZQ',
         'intro': '本仪表板首先展示完整的 **dbCBC** 数据集。您可以使用下方交互控件，比较不同细胞参数、分层及实验日期。',
-        'kpi_note': '<p class="small-note">以下 KPI 卡片展示最近一次实验（<b>11 月 30 日</b>）的数据，与最新原始报告一致。其他日期可在交互比较区域查看。</p>',
+        'kpi_note': '',
         'kpi_plt': 'PLT 总量 · 11 月 30 日 (×10³)',
         'kpi_rbc': 'RBC 总量 · 11 月 30 日 (×10⁶)',
         'kpi_wbc': 'WBC 总量 · 11 月 30 日 (×10³)',
+        'kpi_plt_dyn': 'PLT 总量 · {date} (×10³)',
+        'kpi_rbc_dyn': 'RBC 总量 · {date} (×10⁶)',
+        'kpi_wbc_dyn': 'WBC 总量 · {date} (×10³)',
         'kpi_day': '实验进度',
         'kpi_day_val': '7 / 7',
-        'kpi_day_help': '当前 KPI 卡片显示第 7 次（共 7 次）实验，即最新实验日期 11 月 30 日。',
+        'kpi_day_help': '该日期对应的实验序号（共 7 次）。',
         'sec1': '1. 完整数据概览',
         'sec1_cap': '每张热图展示全部 7 个日期 × 8 个分层。将鼠标悬停在单元格上可查看具体数值。',
         'routine_title': '常规细胞分析',
@@ -740,7 +749,7 @@ t = T[lang]
 IMG_T = {
     "en": {
         "tube_title": "Daily centrifugation tube photographs",
-        "tube_cap": "Choose a date to view the tube photograph(s) for that day.",
+        "tube_cap": "Choose a date to view that day's cell totals and tube photograph(s).",
         "rare_cap": "Choose a date to browse the photographs captured for each fraction.",
         "img_missing": "No image",
         "img_empty": "No images found for {type} on {date}.",
@@ -752,7 +761,7 @@ IMG_T = {
     },
     "zh": {
         "tube_title": "每日离心试管照片",
-        "tube_cap": "选择日期，查看当天拍摄的试管照片。",
+        "tube_cap": "选择日期，查看该日的细胞总量与离心试管照片。",
         "rare_cap": "选择日期，浏览该日各分层拍摄的图像。",
         "img_missing": "暂无图像",
         "img_empty": "{date} 的 {type} 暂无图像。",
@@ -764,7 +773,7 @@ IMG_T = {
     },
     "ja": {
         "tube_title": "日別の遠心チューブ写真",
-        "tube_cap": "日付を選んで、その日のチューブ写真を表示します。",
+        "tube_cap": "日付を選んで、その日の細胞総量とチューブ写真を表示します。",
         "rare_cap": "日付を選んで、分画ごとの写真を表示します。",
         "img_missing": "画像なし",
         "img_empty": "{date} の {type} の画像はありません。",
@@ -1004,42 +1013,45 @@ st.markdown('<div id="section-1" style="scroll-margin-top: 80px;"></div>', unsaf
 st.markdown(section_banner("📊", t["sec1"], "#247BA0", "#4A90E2"), unsafe_allow_html=True)
 
 st.markdown(t["intro"])
-st.markdown(t["kpi_note"], unsafe_allow_html=True)
 
-# ---------- KPI 卡片 ----------
-k1, k2, k3, k4 = st.columns(4)
-k1.metric(t["kpi_plt"], f"{DAILY_TOTALS['PLT'][-1]:,.0f}")
-k2.metric(t["kpi_rbc"], f"{DAILY_TOTALS['RBC'][-1]:,.1f}")
-k3.metric(t["kpi_wbc"], f"{DAILY_TOTALS['WBC'][-1]:,.0f}")
-k4.metric(t["kpi_day"], t["kpi_day_val"], help=t["kpi_day_help"])
+# ---------- 概览块：左侧 KPI + 日期下拉，右侧试管照片 ----------
+st.markdown(f"#### 🧪 {img_t['tube_title']}")
+st.caption(img_t["tube_cap"])
 
-# ---------- 每日离心试管照片（与 KPI 同一板块，只显示所选日期） ----------
-tube_head_l, tube_head_r = st.columns([3, 1])
-with tube_head_l:
-    st.markdown(f"#### 🧪 {img_t['tube_title']}")
-    st.caption(img_t["tube_cap"])
-with tube_head_r:
+overview_left, overview_right = st.columns([1, 1.1])
+
+with overview_left:
     tube_date = st.selectbox(
         t["focus_date"], DATES,
         index=len(DATES) - 1,
         format_func=lambda x: x[5:],
         key="tube_date_sel",
-        label_visibility="collapsed",
     )
+    di = DATES.index(tube_date)
+    date_short = tube_date[5:]
 
-tube_imgs = tubes.get(tube_date, [])
-if tube_imgs:
-    tube_cols = st.columns(4)
-    for i, img in enumerate(tube_imgs[:4]):
-        with tube_cols[i]:
-            show_image(img, caption=img.stem)
-else:
-    st.markdown(
-        f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
-        f'padding:32px 8px;text-align:center;color:#8996A8;font-size:.82rem;">'
-        f'{tube_date[5:]}<br>{img_t["img_missing"]}</div>',
-        unsafe_allow_html=True,
-    )
+    kk1, kk2 = st.columns(2)
+    kk1.metric(t["kpi_plt_dyn"].format(date=date_short), f"{DAILY_TOTALS['PLT'][di]:,.0f}")
+    kk2.metric(t["kpi_rbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['RBC'][di]:,.1f}")
+    kk3, kk4 = st.columns(2)
+    kk3.metric(t["kpi_wbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['WBC'][di]:,.0f}")
+    kk4.metric(t["kpi_day"], f"{di + 1} / {len(DATES)}", help=t["kpi_day_help"])
+
+with overview_right:
+    tube_imgs = tubes.get(tube_date, [])
+    if tube_imgs:
+        n_cols = min(len(tube_imgs), 2)
+        cols = st.columns(n_cols)
+        for i, img in enumerate(tube_imgs):
+            with cols[i % n_cols]:
+                show_image(img, caption=img.stem)
+    else:
+        st.markdown(
+            f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
+            f'padding:60px 8px;text-align:center;color:#8996A8;font-size:.9rem;">'
+            f'{date_short}<br>{img_t["img_missing"]}</div>',
+            unsafe_allow_html=True,
+        )
 
 st.markdown("---")
 
