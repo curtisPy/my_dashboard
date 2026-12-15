@@ -994,8 +994,18 @@ header a[href*="github.com"] { display:none !important; }
     align-items: center;
     justify-content: center;
 }
+
+/* 右侧每日总量列：压缩子块间距，避免撑高 */
+.st-key-overview_charts [data-testid="stVerticalBlock"] {
+    gap: 0.15rem !important;
+}
 .st-key-overview_charts [data-testid="stPlotlyChart"] {
-    margin-bottom: 4px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 0;
+}
+.st-key-overview_charts [data-testid="stCaptionContainer"] {
+    margin-bottom: 0 !important;
 }
 
 @media (max-width: 768px) { .block-container { padding-left:1rem; padding-right:1rem; } .section-heading { font-size:1.02rem; } }
@@ -1091,7 +1101,7 @@ with overview_photo:
 
 with overview_charts:
     with overview_box("overview_charts"):
-        st.markdown(f"**{t['daily']}**")
+        st.caption(t["daily"])
         total_specs = [
             ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
             ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
@@ -1104,14 +1114,15 @@ with overview_charts:
                 color_discrete_sequence=[color],
                 text_auto=".3s"
             )
-            fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
+            fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
+                              textfont=dict(size=9))
             fig.update_layout(
                 template="plotly_white",
-                font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=10),
-                title=dict(font=dict(size=12)),
+                font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=9),
+                title=dict(font=dict(size=11), y=0.96),
                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
-                height=180,
-                margin=dict(l=10, r=10, t=35, b=20),
+                height=170,
+                margin=dict(l=6, r=6, t=26, b=8),
             )
             st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
