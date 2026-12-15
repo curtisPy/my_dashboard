@@ -203,17 +203,14 @@ def vbox(height: int, **kwargs):
         return st.container()
 
 
-def overview_box(height: int, key: str):
-    """固定高度的概览容器，1.39+ 支持 key 以便 CSS 精准定位。"""
+def overview_box(key: str):
+    """无高度约束的概览容器，通过 CSS min-height 对齐；不会产生滚动条。"""
     if SUPPORTS_CONTAINER_KEY:
         try:
-            return st.container(height=height, key=key)
+            return st.container(key=key)
         except TypeError:
             pass
-    try:
-        return st.container(height=height)
-    except TypeError:
-        return st.container()
+    return st.container()
 
 
 def scan_images():
@@ -762,8 +759,8 @@ t = T[lang]
 # -----------------------------
 IMG_T = {
     "en": {
-        "tube_title": "Daily centrifugation tube photographs",
-        "tube_cap": "Choose a date to view that day's cell totals and tube photograph(s).",
+        "tube_title": "Daily overview",
+        "tube_cap": "Choose a date to view that day's cell totals, tube photograph and 7-day total trends.",
         "rare_cap": "Choose a date to browse the photographs captured for each fraction.",
         "img_missing": "No image",
         "img_empty": "No images found for {type} on {date}.",
@@ -774,8 +771,8 @@ IMG_T = {
         "img_gallery": "Image gallery",
     },
     "zh": {
-        "tube_title": "每日离心试管照片",
-        "tube_cap": "选择日期，查看该日的细胞总量与离心试管照片。",
+        "tube_title": "每日概览",
+        "tube_cap": "选择日期，查看该日的细胞总量、离心试管照片与 7 日总量柱状图。",
         "rare_cap": "选择日期，浏览该日各分层拍摄的图像。",
         "img_missing": "暂无图像",
         "img_empty": "{date} 的 {type} 暂无图像。",
@@ -786,8 +783,8 @@ IMG_T = {
         "img_gallery": "图像记录",
     },
     "ja": {
-        "tube_title": "日別の遠心チューブ写真",
-        "tube_cap": "日付を選んで、その日の細胞総量とチューブ写真を表示します。",
+        "tube_title": "日別概要",
+        "tube_cap": "日付を選んで、その日の細胞総量、遠心チューブ写真と 7 日間の総量グラフを表示します。",
         "rare_cap": "日付を選んで、分画ごとの写真を表示します。",
         "img_missing": "画像なし",
         "img_empty": "{date} の {type} の画像はありません。",
@@ -975,24 +972,30 @@ header a[href*="github.com"] { display:none !important; }
 .db-nav-link:hover { background:#F3F6F9; color:#1D4660 !important; }
 .db-nav-link.db-active { background:#EAF2F7; border-left-color:#246B8F; color:#173F57 !important; font-weight:650; }
 
-/* 概览区域：左侧 KPI 列 + 右侧照片，容器等高 */
+/* 概览块三列容器：等高、无滚动、卡片外观 */
 .st-key-overview_left,
-.st-key-overview_right {
+.st-key-overview_photo,
+.st-key-overview_charts {
+    min-height: 600px;
     background: #FFFFFF;
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 14px 16px !important;
+    box-sizing: border-box;
 }
-.st-key-overview_right [data-testid="stImage"] img {
-    max-height: 480px !important;
+.st-key-overview_photo [data-testid="stImage"] img {
+    max-height: 520px !important;
     width: 100% !important;
     object-fit: contain !important;
     border-radius: 8px;
 }
-.st-key-overview_right [data-testid="stImage"] {
+.st-key-overview_photo [data-testid="stImage"] {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+.st-key-overview_charts [data-testid="stPlotlyChart"] {
+    margin-bottom: 4px !important;
 }
 
 @media (max-width: 768px) { .block-container { padding-left:1rem; padding-right:1rem; } .section-heading { font-size:1.02rem; } }
@@ -1049,16 +1052,14 @@ st.markdown(section_banner("📊", t["sec1"], "#247BA0", "#4A90E2"), unsafe_allo
 
 st.markdown(t["intro"])
 
-# ---------- 概览块：左侧 KPI（一列）+ 日期下拉，右侧照片 ----------
+# ---------- 概览块：左 KPI | 中照片 | 右每日总量图 ----------
 st.markdown(f"#### 🧪 {img_t['tube_title']}")
 st.caption(img_t["tube_cap"])
 
-OVERVIEW_HEIGHT = 560
-
-overview_left, overview_right = st.columns([1, 1.4])
+overview_left, overview_photo, overview_charts = st.columns([0.95, 1.15, 1.2])
 
 with overview_left:
-    with overview_box(OVERVIEW_HEIGHT, key="overview_left"):
+    with overview_box("overview_left"):
         tube_date = st.selectbox(
             t["focus_date"], DATES,
             index=len(DATES) - 1,
@@ -1073,8 +1074,8 @@ with overview_left:
         st.metric(t["kpi_wbc_dyn"].format(date=date_short), f"{DAILY_TOTALS['WBC'][di]:,.0f}")
         st.metric(t["kpi_day"], f"{di + 1} / {len(DATES)}", help=t["kpi_day_help"])
 
-with overview_right:
-    with overview_box(OVERVIEW_HEIGHT, key="overview_right"):
+with overview_photo:
+    with overview_box("overview_photo"):
         tube_imgs = tubes.get(tube_date, [])
         if not tube_imgs:
             st.markdown(
@@ -1085,13 +1086,34 @@ with overview_right:
                 unsafe_allow_html=True,
             )
         else:
-            if len(tube_imgs) == 1:
-                show_image(tube_imgs[0], caption=tube_imgs[0].stem)
-            else:
-                cols = st.columns(min(len(tube_imgs), 2))
-                for i, img in enumerate(tube_imgs[:2]):
-                    with cols[i]:
-                        show_image(img, caption=img.stem)
+            cap = tube_imgs[0].stem if len(tube_imgs) == 1 else f"{tube_imgs[0].stem} (1/{len(tube_imgs)})"
+            show_image(tube_imgs[0], caption=cap)
+
+with overview_charts:
+    with overview_box("overview_charts"):
+        st.markdown(f"**{t['daily']}**")
+        total_specs = [
+            ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
+            ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
+            ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
+        ]
+        for cell, vals, color, title in total_specs:
+            fig = px.bar(
+                pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
+                x="Date", y="Total", title=title,
+                color_discrete_sequence=[color],
+                text_auto=".3s"
+            )
+            fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
+            fig.update_layout(
+                template="plotly_white",
+                font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=10),
+                title=dict(font=dict(size=12)),
+                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
+                height=180,
+                margin=dict(l=10, r=10, t=35, b=20),
+            )
+            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 st.markdown("---")
 
@@ -1141,28 +1163,6 @@ for start in [0, 2, 4]:
                             showarrow=False, font=dict(size=8, color="#17202a")
                         )
             st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
-
-# 每日总量
-st.subheader(t["daily"])
-st.caption(t["daily_cap"])
-total_specs = [
-    ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
-    ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
-    ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
-]
-total_cols = st.columns(3)
-for col, (cell, vals, color, title) in zip(total_cols, total_specs):
-    fig = px.bar(
-        pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
-        x="Date", y="Total", title=title,
-        color_discrete_sequence=[color],
-        text_auto=".3s"
-    )
-    fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False)
-    fig.update_layout(template="plotly_white", font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=11),
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
-                      height=280, margin=dict(l=15, r=15, t=55, b=25))
-    col.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 # ---------- 稀有细胞分析与其他发现 ----------
 rare_title = {
@@ -1237,7 +1237,6 @@ with rare_tab:
                 )
                 heat_sels[rare_type] = sel
 
-    # 处理点击（保留同步逻辑）
     for rare_type, sel in heat_sels.items():
         pts = get_selected_points(sel)
         if not pts:
@@ -1298,7 +1297,6 @@ with rare_tab:
 
             render_filtered_gallery(type_sel, data_matrix, date_sel, layer_sel)
 
-    # 数据表全宽
     rare_table_rows = []
     for di_, date in enumerate(DATES):
         for li_, layer in enumerate(LAYERS):
