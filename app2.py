@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import io
 import re
 from pathlib import Path
@@ -30,7 +31,7 @@ try:
 except Exception:
     _st_ver = (0, 0)
 SUPPORTS_ON_SELECT = _st_ver >= (1, 35)
-SUPPORTS_CONTAINER_KEY = _st_ver >= (1, 39)
+SUPPORTS_CONTAINER_BORDER = _st_ver >= (1, 30)
 
 # -----------------------------
 # 原始数据
@@ -203,14 +204,17 @@ def vbox(height: int, **kwargs):
         return st.container()
 
 
-def overview_box(key: str):
-    """无高度约束的概览容器，通过 CSS min-height 对齐；不会产生滚动条。"""
-    if SUPPORTS_CONTAINER_KEY:
+def overview_box():
+    """三列概览容器：固定高度 600px + 边框，绝对等高。"""
+    if SUPPORTS_CONTAINER_BORDER:
         try:
-            return st.container(key=key)
+            return st.container(height=600, border=True)
         except TypeError:
             pass
-    return st.container()
+    try:
+        return st.container(height=600)
+    except TypeError:
+        return st.container()
 
 
 def scan_images():
@@ -952,7 +956,7 @@ st.markdown("""
 [data-testid="stMetricValue"] { color:var(--ink); font-weight:700; letter-spacing:-.025em; }
 .small-note { color:var(--muted); font-size:.88rem; }
 .sample-info-card { background: #FFFFFF; border: 1px solid #E4EAF1; border-radius: 10px; padding: 12px 14px; min-height: 68px; }
-.sample-info-label { color: #718096; font-size: 0.78rem; margin-bottom: 5px; }
+.sample-info-label { color: #718096; font-size: 0.78rem; margin-bottom:5px; }
 .sample-info-value { color: #243447; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
 .section-banner { display:flex; align-items:center; gap:12px; padding:13px 17px; margin:30px 0 15px; background:#FFFFFF; border:1px solid var(--line); border-left:4px solid var(--section-accent); border-radius:10px; box-shadow:0 2px 8px rgba(20,42,70,.025); }
 .section-icon { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:9px; background:#F1F5F9; font-size:17px; }
@@ -972,42 +976,13 @@ header a[href*="github.com"] { display:none !important; }
 .db-nav-link:hover { background:#F3F6F9; color:#1D4660 !important; }
 .db-nav-link.db-active { background:#EAF2F7; border-left-color:#246B8F; color:#173F57 !important; font-weight:650; }
 
-/* 概览块三列容器：等高、无滚动、卡片外观 */
-.st-key-overview_left,
-.st-key-overview_photo,
-.st-key-overview_charts {
-    min-height: 600px;
-    background: #FFFFFF;
-    border: 1px solid var(--line);
+/* 概览三列：统一为白底圆角卡片外观（st.container(border=True) 已提供边框与固定高度） */
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > div [data-testid="stVerticalBlock"]) {
     border-radius: 12px;
-    padding: 14px 16px !important;
-    box-sizing: border-box;
 }
-.st-key-overview_photo [data-testid="stImage"] img {
-    max-height: 520px !important;
-    width: 100% !important;
-    object-fit: contain !important;
+[data-testid="stImage"] img {
     border-radius: 8px;
 }
-.st-key-overview_photo [data-testid="stImage"] {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* 右侧每日总量列：压缩子块间距，避免撑高 */
-.st-key-overview_charts [data-testid="stVerticalBlock"] {
-    gap: 0.15rem !important;
-}
-.st-key-overview_charts [data-testid="stPlotlyChart"] {
-    margin: 0 !important;
-    padding: 0 !important;
-    line-height: 0;
-}
-.st-key-overview_charts [data-testid="stCaptionContainer"] {
-    margin-bottom: 0 !important;
-}
-
 @media (max-width: 768px) { .block-container { padding-left:1rem; padding-right:1rem; } .section-heading { font-size:1.02rem; } }
 </style>
 """, unsafe_allow_html=True)
@@ -1062,14 +1037,14 @@ st.markdown(section_banner("📊", t["sec1"], "#247BA0", "#4A90E2"), unsafe_allo
 
 st.markdown(t["intro"])
 
-# ---------- 概览块：左 KPI | 中照片 | 右每日总量图 ----------
+# ---------- 概览块：左 KPI | 中照片 | 右每日总量（三列固定等高 600px） ----------
 st.markdown(f"#### 🧪 {img_t['tube_title']}")
 st.caption(img_t["tube_cap"])
 
 overview_left, overview_photo, overview_charts = st.columns([0.95, 1.15, 1.2])
 
 with overview_left:
-    with overview_box("overview_left"):
+    with overview_box():
         tube_date = st.selectbox(
             t["focus_date"], DATES,
             index=len(DATES) - 1,
@@ -1085,12 +1060,12 @@ with overview_left:
         st.metric(t["kpi_day"], f"{di + 1} / {len(DATES)}", help=t["kpi_day_help"])
 
 with overview_photo:
-    with overview_box("overview_photo"):
+    with overview_box():
         tube_imgs = tubes.get(tube_date, [])
         if not tube_imgs:
             st.markdown(
                 f'<div style="border:1px dashed #D7E0E9;border-radius:8px;'
-                f'height:520px;display:flex;align-items:center;justify-content:center;'
+                f'height:500px;display:flex;align-items:center;justify-content:center;'
                 f'color:#8996A8;font-size:.9rem;flex-direction:column;gap:6px;">'
                 f'<span>{date_short}</span><span>{img_t["img_missing"]}</span></div>',
                 unsafe_allow_html=True,
@@ -1100,31 +1075,52 @@ with overview_photo:
             show_image(tube_imgs[0], caption=cap)
 
 with overview_charts:
-    with overview_box("overview_charts"):
+    with overview_box():
         st.caption(t["daily"])
+
         total_specs = [
             ("PLT", DAILY_TOTALS["PLT"], "#247BA0", t["tot_plt"]),
             ("RBC", DAILY_TOTALS["RBC"], "#C76D54", t["tot_rbc"]),
             ("WBC", DAILY_TOTALS["WBC"], "#329B78", t["tot_wbc"]),
         ]
-        for cell, vals, color, title in total_specs:
-            fig = px.bar(
-                pd.DataFrame({"Date": [d[5:] for d in DATES], "Total": vals}),
-                x="Date", y="Total", title=title,
-                color_discrete_sequence=[color],
-                text_auto=".3s"
+
+        fig = make_subplots(
+            rows=3, cols=1,
+            shared_xaxes=True,
+            vertical_spacing=0.09,
+            subplot_titles=tuple(spec[3] for spec in total_specs),
+        )
+        for i, (cell, vals, color, _title) in enumerate(total_specs, start=1):
+            text_vals = [
+                f"{v:,.0f}" if cell != "RBC" else f"{v:,.1f}" for v in vals
+            ]
+            fig.add_trace(
+                go.Bar(
+                    x=[d[5:] for d in DATES],
+                    y=vals,
+                    marker_color=color,
+                    text=text_vals,
+                    textposition="outside",
+                    cliponaxis=False,
+                    textfont=dict(size=8),
+                    showlegend=False,
+                ),
+                row=i, col=1,
             )
-            fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
-                              textfont=dict(size=9))
-            fig.update_layout(
-                template="plotly_white",
-                font=dict(family="Inter, Arial, sans-serif", color="#34445A", size=9),
-                title=dict(font=dict(size=11), y=0.96),
-                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
-                height=170,
-                margin=dict(l=6, r=6, t=26, b=8),
-            )
-            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+
+        fig.update_annotations(font=dict(size=10, color="#34445A"))
+        fig.update_layout(
+            height=500,
+            margin=dict(l=8, r=8, t=26, b=8),
+            template="plotly_white",
+            font=dict(family="Inter, Arial, sans-serif", size=9, color="#34445A"),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="#FFFFFF",
+            showlegend=False,
+        )
+        fig.update_yaxes(tickfont=dict(size=8), title_text="")
+        fig.update_xaxes(tickfont=dict(size=8), showticklabels=True)
+        st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 st.markdown("---")
 
